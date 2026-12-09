@@ -1,0 +1,50 @@
+[
+  {
+    "id": "estimate",
+    "title": "Explain and demonstrate the wait estimate",
+    "checks": [
+      {
+        "label": "Show the calculation",
+        "path": "queue.mjs",
+        "quote": "return { minutes: studentsAhead * 2 };",
+        "minutes": 5
+      },
+      {
+        "label": "Verify the three-student example",
+        "path": "queue.mjs",
+        "quote": "assert.equal(studentView(3).minutes, 6);",
+        "minutes": 5
+      }
+    ]
+  },
+  {
+    "id": "update",
+    "title": "Demonstrate a staff update",
+    "checks": [
+      {
+        "label": "Verify the updated student view",
+        "path": "queue.mjs",
+        "quote": "assert.equal(studentView(studentsAhead).minutes, 2);",
+        "minutes": 10
+      },
+      {
+        "label": "Record a passing staff dashboard interaction",
+        "path": "dashboard-test.md",
+        "quote": "PASS: Staff submits count and student sees new wait.",
+        "minutes": 15
+      }
+    ]
+  },
+  {
+    "id": "validation",
+    "title": "Validate the flow with a student",
+    "checks": [
+      {
+        "label": "Record a student walkthrough with consent",
+        "path": "session.md",
+        "quote": "Observed: participant found the current wait unaided.",
+        "minutes": 30
+      }
+    ]
+  }
+]
