@@ -68,11 +68,11 @@ For a personal project, set `DEVLAUNCH_ROOT` to its absolute path. Repo Insights
 
 ## Inspect the protocol
 
-From the suite directory, create a fixture and open Project Context in the optional Inspector. The first Inspector launch downloads its own package.
+From the suite directory, create a fixture and open Project Context in the optional Inspector. The first Inspector launch downloads the pinned Inspector and its compatible Node runtime into the npm cache.
 
 ```powershell
 $sampleRoot = (npm.cmd run --silent fixture).Trim()
-npx.cmd --yes @modelcontextprotocol/inspector@0.21.2 -e "DEVLAUNCH_ROOT=$sampleRoot" node dist/context/index.js
+npx.cmd --yes --package=node@24.22.1 --package=@modelcontextprotocol/inspector@2.18.0 -- mcp-inspector -e "DEVLAUNCH_ROOT=$sampleRoot" node dist/context/index.js
 ```
 
 1. Connect with the prefilled stdio command. Under **Resources**, list resources and read `devlaunch://project/brief`.
@@ -80,7 +80,7 @@ npx.cmd --yes @modelcontextprotocol/inspector@0.21.2 -e "DEVLAUNCH_ROOT=$sampleR
 3. To repeat discovery headlessly, run the following command in the same shell after stopping the UI with Ctrl+C.
 
 ```powershell
-npx.cmd --yes @modelcontextprotocol/inspector@0.21.2 --cli -e "DEVLAUNCH_ROOT=$sampleRoot" node dist/context/index.js --method resources/list
+npx.cmd --yes --package=node@24.22.1 --package=@modelcontextprotocol/inspector@2.18.0 -- mcp-inspector --cli -e "DEVLAUNCH_ROOT=$sampleRoot" node dist/context/index.js --method resources/list
 ```
 
 ## Implementation and limits
