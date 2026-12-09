@@ -1,4 +1,5 @@
 import { lstat, open, opendir, realpath } from "node:fs/promises";
+import { constants } from "node:fs";
 import path from "node:path";
 
 const configured = process.env.DEVLAUNCH_ROOT;
@@ -25,9 +26,14 @@ async function checked(relative: string) {
 
 export async function readDoc(relative: string) {
   if (!allowedFile(relative)) throw Error("Approved extensions are .md, .txt, .json and .mjs.");
-  const file = await open(await checked(relative), "r");
+  const candidate = await checked(relative);
+  const expected = await lstat(candidate, { bigint: true });
+  if (!expected.isFile() || expected.size > maxBytes) throw Error("Choose a regular file up to 64 KiB.");
+  const file = await open(candidate, constants.O_RDONLY | (constants.O_NONBLOCK ?? 0) | (constants.O_NOFOLLOW ?? 0));
   try {
-    const stat = await file.stat();
+    const stat = await file.stat({ bigint: true });
+    await checked(relative);
+    if (stat.dev !== expected.dev || stat.ino !== expected.ino) throw Error("Document changed during open. Retry the read.");
     if (!stat.isFile() || stat.size > maxBytes) throw Error("Choose a regular file up to 64 KiB.");
     const buffer = Buffer.alloc(maxBytes + 1);
     let length = 0;
