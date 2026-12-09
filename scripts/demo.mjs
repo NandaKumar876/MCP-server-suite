@@ -37,7 +37,7 @@ export async function demo(root, print = console.log) {
       for (const gap of row.gaps) print("  Open: " + gap.task);
     }
     const { tasks } = await call(workbench, "plan_build_tasks", { submissions, minutes: 20 });
-    const features = criteria.flatMap(c => c.evidence.map(e => e.check));
+    const features = criteria.flatMap(c => c.evidence.map(e => e.path + ":" + e.line + " — " + e.check));
     const gaps = tasks.map(t => (t.scheduled ? "Next" : "Deferred") + " (" + t.minutes + " min) — " + t.task);
     const checklist = await call(release, "make_demo_checklist", { features, gaps });
     const weakest = criteria.find(c => c.status === "missing");
@@ -45,7 +45,7 @@ export async function demo(root, print = console.log) {
       project: brief.text.split(/\r?\n/)[0].replace(/^# /, ""),
       facts: [brief.text.split(/\r?\n/)[2]],
       steps: criteria.flatMap(c => c.evidence.map(e => e.check + ". Open " + e.path + ":" + e.line + " and show " + e.excerpt)),
-      closing: "Weakest evidence: " + weakest.title + ". Next step: " + weakest.gaps[0].task + "."
+      closing: "Weakest evidence: " + weakest.title + ". The student walkthrough is still open. The scheduled follow-up is to " + tasks.find(t => t.scheduled).task.toLowerCase() + "."
     });
     print("\n" + checklist.text + "\n\n" + script.text);
     return { criteria, tasks, checklist, script, diff };
