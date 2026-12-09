@@ -1,0 +1,40 @@
+import { z } from "zod";
+import { checklist, features, phrase, suite } from "../shared/server.js";
+import { readDoc } from "../shared/workspace.js";
+
+const { server, tool, start } = suite("release-studio");
+const lines = z.array(phrase).max(12);
+tool("make_demo_checklist", "Format demo features followed by ordered rubric follow-ups.", {
+  features, gaps: lines.default([])
+}, ({ features, gaps }) => ({
+  text: [checklist(features), ...gaps.map(gap => "- [ ] Follow up: " + gap)].join("\n")
+}));
+tool("draft_demo_script", "Timebox supplied facts and on-screen steps into a 90-second outline.", {
+  project: phrase, facts: lines.min(1).max(3), steps: lines.min(1).max(6), closing: phrase
+}, ({ project, facts, steps, closing }) => {
+  const beats = [{ start: 0, end: 15, text: project + ". " + facts.join(" ") }];
+  steps.forEach((text, i) => beats.push({ start: 15 + Math.floor(60 * i / steps.length),
+    end: 15 + Math.floor(60 * (i + 1) / steps.length), text }));
+  beats.push({ start: 75, end: 90, text: closing });
+  return { beats, text: beats.map(b => b.start + "–" + b.end + "s  " + b.text).join("\n") };
+});
+tool("draft_release_notes", "Create Markdown from release metadata and supplied commit subjects.", {
+  project: phrase, version: phrase, date: z.iso.date(), commits: lines.min(1)
+}, ({ project, version, date, commits }) => ({ text: "# " + project + " " + version + "\n\n" + date + "\n\n" + commits.map(c => "- " + c).join("\n") }));
+const citation = z.object({ path: phrase, line: z.number().int().positive(), quote: phrase });
+tool("draft_linkedin_post", "Quote verified feature and measurement lines from the project for a draft caption. Supply exact text and one-based source lines.", {
+  project: phrase, verifiedFeatures: z.array(citation).min(1).max(5), measuredResults: z.array(citation).max(5)
+}, async ({ project, verifiedFeatures, measuredResults }) => {
+  const sources = [...verifiedFeatures, ...measuredResults];
+  for (const ref of sources) {
+    const line = (await readDoc(ref.path)).split(/\r?\n/)[ref.line - 1]?.trim();
+    if (line !== ref.quote) throw Error("Citation mismatch at " + ref.path + ":" + ref.line);
+  }
+  const paragraphs = ["A look at " + project + ".", ...verifiedFeatures.map(r => r.quote)];
+  if (measuredResults.length) paragraphs.push("Recorded results\n" + measuredResults.map(r => r.quote).join("\n"));
+  return { text: paragraphs.join("\n\n"), sources };
+});
+server.registerPrompt("release_review", { description: "Guide a source-backed submission and release review." }, () => ({
+  messages: [{ role: "user", content: { type: "text", text: "Read the brief and rubric. Inspect Git changes. Cite file paths and lines for each check, assess coverage, identify the weakest criterion, and timebox follow-ups. Draft a 90-second script and release notes for review." } }]
+}));
+await start();
