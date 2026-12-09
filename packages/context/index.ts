@@ -1,0 +1,30 @@
+import { readFile } from "node:fs/promises";
+import { z } from "zod";
+import { checklist, features, phrase, suite } from "../shared/server.js";
+import { documents, readDoc } from "../shared/workspace.js";
+
+const { server, tool, start } = suite("project-context");
+tool("get_project_brief", "Read the original bundled Campus Queue sample brief.", {}, async () => ({
+  text: await readFile(new URL("../../samples/campus-queue/brief.md", import.meta.url), "utf8")
+}));
+tool("make_demo_checklist", "Turn planned demo features into a Markdown checklist.", { features }, ({ features }) => ({ text: checklist(features) }));
+tool("list_project_docs", "List approved project documents relative to the configured root.", {}, async () => ({ files: await documents() }));
+tool("read_project_doc", "Read an approved document. Use a path from list_project_docs.", { path: phrase }, async ({ path }) => ({ path, text: await readDoc(path) }));
+tool("search_project_docs", "Find literal case-insensitive matches with one-based lines and excerpts.", {
+  query: phrase, limit: z.number().int().min(1).max(40).default(15)
+}, async ({ query, limit }) => {
+  const matches = [];
+  for (const path of await documents()) {
+    const lines = (await readDoc(path)).split(/\r?\n/);
+    for (const [index, line] of lines.entries()) {
+      const column = line.toLowerCase().indexOf(query.toLowerCase());
+      if (column < 0) continue;
+      matches.push({ path, line: index + 1, excerpt: line.slice(Math.max(0, column - 60), column + query.length + 100) });
+      if (matches.length === limit) return { matches };
+    }
+  }
+  return { matches };
+});
+server.registerResource("project-brief", "devlaunch://project/brief", { mimeType: "text/markdown" },
+  async uri => ({ contents: [{ uri: uri.href, text: await readDoc("brief.md") }] }));
+await start();
