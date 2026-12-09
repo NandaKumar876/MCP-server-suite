@@ -1,0 +1,66 @@
+import { z } from "zod";
+import { phrase, suite } from "../shared/server.js";
+import { readDoc } from "../shared/workspace.js";
+
+const check = z.object({ label: phrase, path: phrase, quote: phrase, minutes: z.number().int().min(1).max(480) });
+const rubricSchema = z.array(z.object({ id: phrase, title: phrase, checks: z.array(check).min(1).max(12) })).min(1).max(30);
+async function rubric() {
+  const criteria = rubricSchema.parse(JSON.parse(await readDoc("rubric.json")));
+  if (new Set(criteria.map(c => c.id)).size !== criteria.length) throw Error("Rubric criterion IDs must be unique.");
+  return criteria;
+}
+const reference = z.object({ path: phrase, line: z.number().int().positive() });
+const submissions = z.array(z.object({ id: phrase, references: z.array(reference).max(40) })).max(30);
+async function assess(input: z.infer<typeof submissions>) {
+  const criteria = await rubric();
+  if (input.some(row => !criteria.some(c => c.id === row.id))) throw Error("Unknown criterion ID. Read get_judging_rubric.");
+  const cache = new Map<string, string[]>();
+  const rows = [];
+  for (const criterion of criteria) {
+    const references = input.filter(row => row.id === criterion.id).flatMap(row => row.references);
+    const evidence = [], gaps = [];
+    for (const item of criterion.checks) {
+      let supported = false;
+      for (const ref of references.filter(r => r.path === item.path)) {
+        if (!cache.has(ref.path)) {
+          try { cache.set(ref.path, (await readDoc(ref.path)).split(/\r?\n/)); }
+          catch (error) {
+            if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+            cache.set(ref.path, []);
+          }
+        }
+        const excerpt = cache.get(ref.path)![ref.line - 1]?.trim();
+        if (excerpt !== item.quote) continue;
+        evidence.push({ check: item.label, ...ref, excerpt });
+        supported = true;
+        break;
+      }
+      if (!supported) gaps.push({ task: item.label, minutes: item.minutes });
+    }
+    rows.push({ id: criterion.id, title: criterion.title, status: gaps.length === 0 ? "covered" : evidence.length ? "partial" : "missing", evidence, gaps });
+  }
+  return rows;
+}
+const { tool, start } = suite("hackathon-workbench");
+tool("get_hackathon_brief", "Read the workspace's saved brief.md.", {}, async () => ({ path: "brief.md", text: await readDoc("brief.md") }));
+tool("get_judging_rubric", "Read criteria, expected source lines and effort estimates.", {}, async () => ({ path: "rubric.json", criteria: await rubric() }));
+tool("assess_rubric_coverage", "Check submitted one-based lines against each criterion's required path and exact trimmed text.", { submissions }, async args => ({ criteria: await assess(args.submissions) }));
+tool("plan_build_tasks", "Recheck evidence and schedule rubric gaps in rubric order within a minute budget. Checks within each criterion build on earlier checks.", {
+  submissions, minutes: z.number().int().min(0).max(1440)
+}, async args => {
+  let remaining = args.minutes;
+  const tasks = [];
+  for (const row of await assess(args.submissions)) {
+    let previous = "", blocked = false;
+    for (const [index, gap] of row.gaps.entries()) {
+      const id = row.id + "-" + (index + 1);
+      const fits: boolean = !blocked && gap.minutes <= remaining;
+      tasks.push({ id, criterion: row.id, ...gap, dependsOn: previous ? [previous] : [], scheduled: fits });
+      if (fits) remaining -= gap.minutes;
+      else blocked = true;
+      previous = id;
+    }
+  }
+  return { tasks, remaining };
+});
+await start();
