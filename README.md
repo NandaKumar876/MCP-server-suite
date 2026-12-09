@@ -1,10 +1,10 @@
 # DevLaunch MCP
 
-Review a local project for submission, trace rubric decisions to source lines, and turn the gaps into a release handoff. The bundled Campus Queue prototype simulates the canteen wait changing from six minutes to two after a staff update.
+DevLaunch MCP gives coding assistants four local [Model Context Protocol](https://modelcontextprotocol.io/) servers for project review. An assistant can read a brief, inspect Git history, check rubric criteria against specific source lines, and draft release notes from commit summaries.
 
-## Run on Windows
+## Windows quick start
 
-Use PowerShell, Node.js 22.7.5+ (tested with 24.11.1), npm and Git on PATH. From the checkout:
+Use PowerShell with Node.js 22.7.5 or later, npm, and Git on your PATH. Run these commands from the repository root.
 
 ```powershell
 npm.cmd ci
@@ -12,7 +12,23 @@ npm.cmd run build
 npm.cmd run demo
 ```
 
-The demo starts four child processes and ends them after the review. Each run creates a fresh two-commit checkout under `.demo/`. After dependency installation the demo runs offline, with no account, API key or database. For CI run `npm ci` followed by `npm run verify` to compile, run the protocol tests and replay the demo.
+The demo creates a fresh two-commit Campus Queue repository under `.demo/`, starts all four servers over stdio, and prints their results. After installation, it runs offline without API keys, external accounts, or a database.
+
+## Example review
+
+Campus Queue is a sample canteen application. The demo client reads its brief and rubric, compares the two fixture commits, and submits file paths and line numbers for the workbench to check.
+
+| Criterion | Result | Evidence |
+| --- | --- | --- |
+| Wait estimate | Covered | The calculation uses two minutes per student. An assertion checks that three students give a six-minute wait. [Queue implementation](samples/campus-queue/queue.mjs#L5) |
+| Staff update | Partial | An assertion checks the updated wait after a simulated staff action. The dashboard interaction still needs a test. [Staff update](samples/campus-queue/queue.mjs#L11) |
+| Student validation | Missing | The sample contains no student walkthrough. [Implementation notes](samples/campus-queue/implementation.md) |
+
+With 20 minutes available, the planner schedules the 15-minute dashboard check and defers the 30-minute student walkthrough. Release Studio uses these results to build a checklist and a 90-second demo outline.
+
+## Architecture
+
+Each server is an independent TypeScript process. The host discovers tools and passes results between servers. A shared package handles workspace validation and response formatting.
 
 ```mermaid
 flowchart LR
@@ -26,28 +42,40 @@ flowchart LR
   R --> F
 ```
 
-| Server | What to try |
+| Server | Responsibilities |
 | --- | --- |
-| Project Context | List and search documents, read one by relative path, or discover the brief at `devlaunch://project/brief`. The starter's `get_project_brief` still reads its bundled sample, and its feature-only `make_demo_checklist` retains its Markdown format. |
-| Repo Insights | Inspect the branch and status, read recent commit subjects, then compare two refs for per-file line counts. |
-| Hackathon Workbench | Read the brief and rubric, submit evidence references, and allocate minutes to remaining checks. |
-| Release Studio | Draft a checklist, timed script, Markdown release notes or a caption with source-checked quotations. Discover the `release_review` prompt for a guided handoff. |
+| Project Context | Lists, reads, and searches approved files. Search results include paths and line numbers. The workspace brief is also available as an MCP resource at `devlaunch://project/brief`. |
+| Repo Insights | Reports the branch and changed paths, lists recent commits, and compares two local refs for per-file additions and deletions. |
+| Hackathon Workbench | Reads the saved brief and rubric, checks submitted evidence, and plans outstanding work against a time budget. |
+| Release Studio | Drafts checklists, timed scripts, Markdown release notes, and project summaries for review. The `release_review` prompt guides the handoff. |
 
-## How coverage works
+Project Context also supports the original starter tools. `get_project_brief` returns the bundled sample brief, and `make_demo_checklist` accepts a feature list and returns a Markdown checklist.
 
-The project owner defines each criterion and its required checks in `rubric.json`. Each check pairs a workspace path and expected source line with a task and estimate. Submit references as in this example:
+## How the workbench evaluates evidence
+
+Each check in the rubric specifies a source path, expected text, task, and estimate. To assess the wait estimate, call `assess_rubric_coverage` with these references:
 
 ```json
-{"submissions":[{"id":"estimate","references":[{"path":"queue.mjs","line":5},{"path":"queue.mjs","line":8}]}]}
+{
+  "submissions": [
+    {
+      "id": "estimate",
+      "references": [
+        { "path": "queue.mjs", "line": 5 },
+        { "path": "queue.mjs", "line": 8 }
+      ]
+    }
+  ]
+}
 ```
 
-The workbench reopens the approved file and compares the trimmed line at that one-based location to the rubric text. All checks matched means **covered**, some means **partial**, and zero means **missing**. Omitted criteria still appear. This measures documented evidence. A reviewer can run `node samples/campus-queue/queue.mjs` to verify the prototype assertions. The demo considers evidence in files changed between its two fixture commits. A host can also submit references from earlier work.
+The workbench reads each cited file and compares the trimmed text at the given one-based line number with the expected text. A criterion is **covered** when every check matches, **partial** when some match, and **missing** when none match. The result includes every rubric criterion, including those omitted from the request. To run the sample assertions separately, use `node samples/campus-queue/queue.mjs`.
 
-The plan follows criterion order in the saved rubric, then check order within each criterion. Each outstanding check depends on the preceding outstanding check in that criterion. A task is deferred when its estimate exceeds the remaining budget or its prerequisite was deferred. Independent later tasks can still fit. Campus Queue's 20-minute budget schedules a 15-minute dashboard check and defers the 30-minute student walkthrough.
+The planner processes outstanding checks in rubric order. Within a criterion, each outstanding check depends on the preceding one. A task is deferred if its prerequisite was deferred or its estimate exceeds the remaining time. Independent tasks can still use the remaining budget. [Sample rubric](samples/campus-queue/rubric.json)
 
 ## Live Codex demo
 
-After building, run these commands from the suite directory. Absolute paths let Codex launch the servers from another directory. The fixture command prints its new workspace path.
+After building the project, run the following commands from the repository root. The fixture command returns the absolute path to a new Campus Queue checkout. Each registration supplies that workspace and the path to a compiled server.
 
 ```powershell
 $suiteDir = (Get-Location).Path
@@ -62,30 +90,39 @@ Set-Location -LiteralPath $sampleRoot
 codex
 ```
 
+Use this prompt in Codex:
+
 > Review Campus Queue for submission. Read its project brief and judging rubric, inspect recent Git changes, tell me which criterion has the weakest evidence, and draft a 90-second demo that makes the best use of what is implemented.
 
-For a personal project, set `DEVLAUNCH_ROOT` to its absolute path. Repo Insights expects a standalone checkout with a local `.git` directory. Workbench expects `brief.md` and a `rubric.json` following the sample's format. [Codex MCP registration](https://developers.openai.com/codex/mcp/)
+To review another project, set `DEVLAUNCH_ROOT` to that project's absolute path when registering each server. Repo Insights expects a standalone checkout with a local `.git` directory. Workbench reads `brief.md` and `rubric.json` from the workspace root. [Codex MCP configuration](https://developers.openai.com/codex/mcp/)
 
-## Inspect the protocol
+## Inspect tools and resources
 
-From the suite directory, create a fixture and open Project Context in the optional Inspector. The first Inspector launch downloads the pinned Inspector and its compatible Node runtime into the npm cache.
+From the repository root, launch MCP Inspector against Project Context. The first invocation downloads the pinned Inspector and its compatible Node.js runtime into the npm cache.
 
 ```powershell
 $sampleRoot = (npm.cmd run --silent fixture).Trim()
 npx.cmd --yes --package=node@24.22.1 --package=@modelcontextprotocol/inspector@2.18.0 -- mcp-inspector -e "DEVLAUNCH_ROOT=$sampleRoot" node dist/context/index.js
 ```
 
-1. Connect with the prefilled stdio command. Under **Resources**, list resources and read `devlaunch://project/brief`.
-2. Under **Tools**, list tools and call `search_project_docs` with query `studentView`. Read the returned path and line for the three-student assertion.
-3. To repeat discovery headlessly, run the following command in the same shell after stopping the UI with Ctrl+C.
+1. Connect using the prefilled stdio command.
+2. Open **Resources**, list the resources, and read `devlaunch://project/brief`.
+3. Open **Tools** and call `search_project_docs` with the query `studentView`. Inspect the path and line number for the three-student assertion.
+
+To list resources from the terminal, stop the Inspector with Ctrl+C and run this command in the same PowerShell session.
 
 ```powershell
 npx.cmd --yes --package=node@24.22.1 --package=@modelcontextprotocol/inspector@2.18.0 -- mcp-inspector --cli -e "DEVLAUNCH_ROOT=$sampleRoot" node dist/context/index.js --method resources/list
 ```
 
-## Implementation and limits
+## Verification and workspace limits
 
-- `packages/` contains four TypeScript entry points and shared path, schema and response helpers. The servers write MCP traffic to stdout. The human-readable demo transcript comes from the client. [Official server guide for pinned SDK 1.32.2](https://github.com/modelcontextprotocol/typescript-sdk/blob/3b73021a0a2272c0c04c3917bcdb03398b3ec63f/docs/server.md)
-- Use a trusted, curated workspace. Document reads accept regular Markdown, text, JSON and MJS files up to 64 KiB. Canonical paths must match the requested workspace paths. Hidden entries, common credential names, dependencies and common output directories are excluded. Name filters cannot classify arbitrary sensitive prose.
-- Discovery scans up to 4,096 entries and 256 documents. Literal search returns up to 40 excerpts. Git runs with explicit arguments, a five-second timeout and a 128 KiB output cap per invocation.
-- [Campus Queue fixture](samples/campus-queue), [demo client](scripts/demo.mjs), [protocol tests](tests/protocol.test.mjs)
+For CI, run `npm ci` followed by `npm run verify`. Verification builds the packages, runs the stdio protocol tests, and exercises the full demo. The tests cover discovery, resource and prompt access, malformed arguments, workspace escape attempts, and the evidence-to-script workflow. [Protocol tests](tests/protocol.test.mjs)
+
+| Operation | Scope |
+| --- | --- |
+| Document reads | Regular `.md`, `.txt`, `.json`, and `.mjs` files up to 64 KiB under the configured root. Paths are checked against their canonical locations. Hidden entries, common credential filenames, dependencies, and common output directories are excluded. Use a workspace whose contents you intend to share with the host. |
+| Document discovery and search | Up to 4,096 scanned entries, 256 documents, and 40 excerpts per literal search. |
+| Git inspection | Read-only commands with explicit argument arrays, a five-second timeout, and a 128 KiB output limit per invocation. |
+
+The suite uses the official MCP TypeScript SDK 1.32.2 and Zod. [SDK server guide](https://github.com/modelcontextprotocol/typescript-sdk/blob/3b73021a0a2272c0c04c3917bcdb03398b3ec63f/docs/server.md) · [Server packages](packages) · [Demo client](scripts/demo.mjs)
