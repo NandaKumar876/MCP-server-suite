@@ -19,7 +19,7 @@ async function assess(input: z.infer<typeof submissions>) {
   for (const criterion of criteria) {
     const references = input.filter(row => row.id === criterion.id).flatMap(row => row.references);
     const evidence = [], gaps = [];
-    for (const item of criterion.checks) {
+    for (const [index, item] of criterion.checks.entries()) {
       let supported = false;
       for (const ref of references.filter(r => r.path === item.path)) {
         if (!cache.has(ref.path)) {
@@ -35,7 +35,7 @@ async function assess(input: z.infer<typeof submissions>) {
         supported = true;
         break;
       }
-      if (!supported) gaps.push({ task: item.label, minutes: item.minutes });
+      if (!supported) gaps.push({ checkNumber: index + 1, task: item.label, minutes: item.minutes });
     }
     rows.push({ id: criterion.id, title: criterion.title, status: gaps.length === 0 ? "covered" : evidence.length ? "partial" : "missing", evidence, gaps });
   }
@@ -52,8 +52,8 @@ tool("plan_build_tasks", "Recheck evidence and schedule rubric gaps in rubric or
   const tasks = [];
   for (const row of await assess(args.submissions)) {
     let previous = "", blocked = false;
-    for (const [index, gap] of row.gaps.entries()) {
-      const id = row.id + "-" + (index + 1);
+    for (const gap of row.gaps) {
+      const id = row.id + "-" + gap.checkNumber;
       const fits: boolean = !blocked && gap.minutes <= remaining;
       tasks.push({ id, criterion: row.id, ...gap, dependsOn: previous ? [previous] : [], scheduled: fits });
       if (fits) remaining -= gap.minutes;
