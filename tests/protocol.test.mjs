@@ -121,6 +121,11 @@ test("discovery, source boundaries, release handoff and legacy behavior", async 
       assert.equal(tasks[0].id, "estimate-2");
       assert.deepEqual(tasks[0].dependsOn, []);
     });
+    await t.test("Explain budget and dependency deferrals in task plans", async () => {
+      const plan = minutes => call(workbench, "plan_build_tasks", { submissions: [], minutes });
+      assert.deepEqual((await plan(0)).tasks.slice(0, 2).map(t => t.deferredReason), ["budget", "dependency"]);
+      assert.equal((await plan(5)).tasks[0].deferredReason, null);
+    });
     await t.test("release copy uses supplied commits and verified lines", async () => {
       const {commits} = await call(repo,"list_recent_commits",{limit:1});
       const notes = await call(release,"draft_release_notes",{project:"Campus Queue",version:"v1",date:"2025-01-01",commits:commits.map(c=>c.subject)});
