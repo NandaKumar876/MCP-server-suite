@@ -60,6 +60,11 @@ test("discovery, source boundaries, release handoff and legacy behavior", async 
       assert.deepEqual(tasks[1].dependsOn,[tasks[0].id]);
       assert.equal(tasks.filter(t => t.scheduled).length,1);
     });
+    await t.test("Advertise read-only tools to MCP hosts", async () => {
+      for (const client of [context, repo, workbench, release]) {
+        assert.ok((await client.listTools()).tools.every(tool => tool.annotations?.readOnlyHint));
+      }
+    });
     await t.test("release copy uses supplied commits and verified lines", async () => {
       const {commits} = await call(repo,"list_recent_commits",{limit:1});
       const notes = await call(release,"draft_release_notes",{project:"Campus Queue",version:"v1",date:"2025-01-01",commits:commits.map(c=>c.subject)});

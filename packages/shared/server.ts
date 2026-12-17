@@ -12,7 +12,9 @@ export function suite(name: string) {
   function tool<S extends z.ZodRawShape>(name: string, description: string, shape: S,
     run: (args: z.infer<z.ZodObject<S>>) => Promise<Record<string, unknown>> | Record<string, unknown>) {
     const schema = z.strictObject(shape);
-    server.registerTool(name, { description, inputSchema: schema }, async (args: unknown) => {
+    server.registerTool(name, {
+      description, inputSchema: schema, annotations: { readOnlyHint: true }
+    }, async (args: unknown) => {
       const data = await run(schema.parse(args));
       return { structuredContent: data, content: [{ type: "text", text: typeof data.text === "string" ? data.text : JSON.stringify(data, null, 2) }] };
     });
