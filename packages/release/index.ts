@@ -1,9 +1,9 @@
 import { z } from "zod";
-import { checklist, features, phrase, suite } from "../shared/server.js";
+import { checklist, features, phrase, singleLine, suite } from "../shared/server.js";
 import { readDoc } from "../shared/workspace.js";
 
 const { server, tool, start } = suite("release-studio");
-const lines = z.array(phrase).max(12);
+const lines = z.array(singleLine).max(12);
 tool("make_demo_checklist", "Format demo features followed by ordered rubric follow-ups.", {
   features, gaps: lines.default([])
 }, ({ features, gaps }) => ({
@@ -22,7 +22,7 @@ tool("draft_demo_script", "Timebox supplied facts and on-screen steps into a tim
   return { beats, text: beats.map(b => b.start + "–" + b.end + "s  " + b.text).join("\n") };
 });
 tool("draft_release_notes", "Create Markdown from release metadata and supplied commit subjects.", {
-  project: phrase, version: phrase, date: z.iso.date(), commits: lines.min(1)
+  project: singleLine, version: singleLine, date: z.iso.date(), commits: lines.min(1)
 }, ({ project, version, date, commits }) => ({ text: "# " + project + " " + version + "\n\n" + date + "\n\n" + commits.map(c => "- " + c).join("\n") }));
 const citation = z.object({ path: phrase, line: z.number().int().positive(), quote: phrase });
 tool("draft_linkedin_post", "Quote verified feature and measurement lines from the project for a draft caption. Supply exact text and one-based source lines.", {
