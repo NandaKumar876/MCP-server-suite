@@ -22,9 +22,12 @@ export async function demo(root, print = console.log) {
     for (const criterion of rubric.criteria) {
       const references = [];
       for (const check of criterion.checks) {
-        const { matches } = await call(context, "search_project_docs", { query: check.quote });
+        if (!diff.files.some(file => file.path === check.path)) continue;
+        const { matches } = await call(context, "search_project_docs", {
+          path: check.path, query: check.quote, caseSensitive: true
+        });
         for (const hit of matches) {
-          if (hit.path === check.path && diff.files.some(f => f.path === hit.path)) references.push({ path: hit.path, line: hit.line });
+          references.push({ path: hit.path, line: hit.line });
         }
       }
       submissions.push({ id: criterion.id, references });
