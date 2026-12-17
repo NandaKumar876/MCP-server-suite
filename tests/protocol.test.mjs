@@ -82,6 +82,12 @@ test("discovery, source boundaries, release handoff and legacy behavior", async 
       assert.equal((await call(context, "search_project_docs", { ...args, limit: 1 })).truncated, true);
       assert.equal((await call(context, "search_project_docs", { ...args, limit: all.matches.length })).truncated, false);
     });
+    await t.test("Scope searches to a single approved document", async () => {
+      const args = { query: "studentView", path: "queue.mjs" };
+      const { matches } = await call(context, "search_project_docs", args);
+      assert.ok(matches.length && matches.every(hit => hit.path === args.path));
+      await assert.rejects(call(context, "search_project_docs", { ...args, path: "../outside.md" }));
+    });
     await t.test("release copy uses supplied commits and verified lines", async () => {
       const {commits} = await call(repo,"list_recent_commits",{limit:1});
       const notes = await call(release,"draft_release_notes",{project:"Campus Queue",version:"v1",date:"2025-01-01",commits:commits.map(c=>c.subject)});

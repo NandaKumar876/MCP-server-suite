@@ -21,11 +21,11 @@ tool("read_project_doc", "Read an approved document. Use a path from list_projec
   return { path, startLine: first, endLine: last, text: lines.slice(first - 1, last).join("\n") };
 });
 tool("search_project_docs", "Find literal case-insensitive matches with one-based lines and excerpts.", {
-  query: phrase, caseSensitive: z.boolean().default(false), limit: z.number().int().min(1).max(40).default(15)
-}, async ({ query, limit, caseSensitive }) => {
+  query: phrase, path: phrase.optional(), caseSensitive: z.boolean().default(false), limit: z.number().int().min(1).max(40).default(15)
+}, async ({ query, path: target, limit, caseSensitive }) => {
   const needle = caseSensitive ? query : query.toLowerCase();
   const matches = [];
-  for (const path of await documents()) {
+  for (const path of target ? [target] : await documents()) {
     const lines = (await readDoc(path)).split(/\r?\n/);
     for (const [index, line] of lines.entries()) {
       const column = (caseSensitive ? line : line.toLowerCase()).indexOf(needle);
