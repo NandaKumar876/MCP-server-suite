@@ -9,13 +9,16 @@ tool("make_demo_checklist", "Format demo features followed by ordered rubric fol
 }, ({ features, gaps }) => ({
   text: [checklist(features), ...gaps.map(gap => "- [ ] Follow up: " + gap)].join("\n")
 }));
-tool("draft_demo_script", "Timebox supplied facts and on-screen steps into a 90-second outline.", {
-  project: phrase, facts: lines.min(1).max(3), steps: lines.min(1).max(6), closing: phrase
-}, ({ project, facts, steps, closing }) => {
-  const beats = [{ start: 0, end: 15, text: project + ". " + facts.join(" ") }];
-  steps.forEach((text, i) => beats.push({ start: 15 + Math.floor(60 * i / steps.length),
-    end: 15 + Math.floor(60 * (i + 1) / steps.length), text }));
-  beats.push({ start: 75, end: 90, text: closing });
+tool("draft_demo_script", "Timebox supplied facts and on-screen steps into a timed outline (90 seconds by default).", {
+  project: phrase, facts: lines.min(1).max(3), steps: lines.min(1).max(6), closing: phrase,
+  durationSeconds: z.number().int().min(30).max(600).default(90)
+}, ({ project, facts, steps, closing, durationSeconds }) => {
+  const bookend = Math.floor(durationSeconds / 6);
+  const middle = durationSeconds - 2 * bookend;
+  const boundary = (i: number) => bookend + Math.floor(middle * i / steps.length);
+  const beats = [{ start: 0, end: bookend, text: project + ". " + facts.join(" ") }];
+  steps.forEach((text, i) => beats.push({ start: boundary(i), end: boundary(i + 1), text }));
+  beats.push({ start: durationSeconds - bookend, end: durationSeconds, text: closing });
   return { beats, text: beats.map(b => b.start + "–" + b.end + "s  " + b.text).join("\n") };
 });
 tool("draft_release_notes", "Create Markdown from release metadata and supplied commit subjects.", {

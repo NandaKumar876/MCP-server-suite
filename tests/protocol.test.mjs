@@ -155,6 +155,18 @@ test("discovery, source boundaries, release handoff and legacy behavior", async 
         await writeFile(file, original);
       }
     });
+    await t.test("Support adjustable demo durations with contiguous timed beats", async () => {
+      const args = { project: "Queue", facts: ["Demo"], steps: ["A", "B", "C"], closing: "Done" };
+      for (const durationSeconds of [30, 91, 600]) {
+        const { beats } = await call(release, "draft_demo_script", { ...args, durationSeconds });
+        assert.equal(beats.at(-1).end, durationSeconds);
+        beats.forEach((beat, i) => {
+          assert.equal(beat.start, beats[i - 1]?.end ?? 0);
+          assert.ok(beat.end > beat.start);
+        });
+      }
+      await assert.rejects(call(release, "draft_demo_script", { ...args, durationSeconds: 29 }));
+    });
     await t.test("release copy uses supplied commits and verified lines", async () => {
       const {commits} = await call(repo,"list_recent_commits",{limit:1});
       const notes = await call(release,"draft_release_notes",{project:"Campus Queue",version:"v1",date:"2025-01-01",commits:commits.map(c=>c.subject)});
