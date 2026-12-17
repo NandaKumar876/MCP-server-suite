@@ -9,7 +9,17 @@ tool("get_project_brief", "Read the original bundled Campus Queue sample brief."
 }));
 tool("make_demo_checklist", "Turn planned demo features into a Markdown checklist.", { features }, ({ features }) => ({ text: checklist(features) }));
 tool("list_project_docs", "List approved project documents relative to the configured root.", {}, async () => ({ files: await documents() }));
-tool("read_project_doc", "Read an approved document. Use a path from list_project_docs.", { path: phrase }, async ({ path }) => ({ path, text: await readDoc(path) }));
+tool("read_project_doc", "Read an approved document. Use a path from list_project_docs.", {
+  path: phrase, startLine: z.number().int().positive().optional(), endLine: z.number().int().positive().optional()
+}, async ({ path, startLine, endLine }) => {
+  const text = await readDoc(path);
+  if (startLine === undefined && endLine === undefined) return { path, text };
+  const lines = text.split(/\r?\n/);
+  const first = startLine ?? 1;
+  const last = Math.min(endLine ?? lines.length, lines.length);
+  if (first > last) throw Error("Choose a nonempty line range within the document.");
+  return { path, startLine: first, endLine: last, text: lines.slice(first - 1, last).join("\n") };
+});
 tool("search_project_docs", "Find literal case-insensitive matches with one-based lines and excerpts.", {
   query: phrase, limit: z.number().int().min(1).max(40).default(15)
 }, async ({ query, limit }) => {

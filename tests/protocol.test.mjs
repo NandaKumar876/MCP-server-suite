@@ -65,6 +65,12 @@ test("discovery, source boundaries, release handoff and legacy behavior", async 
         assert.ok((await client.listTools()).tools.every(tool => tool.annotations?.readOnlyHint));
       }
     });
+    await t.test("Support one-based line ranges for document reads", async () => {
+      const args = { path: "queue.mjs", startLine: 5, endLine: 5 };
+      const result = await call(context, "read_project_doc", args);
+      assert.equal(result.text.trim(), "return { minutes: studentsAhead * 2 };");
+      await assert.rejects(call(context, "read_project_doc", { ...args, endLine: 4 }));
+    });
     await t.test("release copy uses supplied commits and verified lines", async () => {
       const {commits} = await call(repo,"list_recent_commits",{limit:1});
       const notes = await call(release,"draft_release_notes",{project:"Campus Queue",version:"v1",date:"2025-01-01",commits:commits.map(c=>c.subject)});
