@@ -178,6 +178,16 @@ test("discovery, source boundaries, release handoff and legacy behavior", async 
       await assert.rejects(call(release, "draft_release_notes", { ...args, commits: ["First\r\n- Second"] }));
       await assert.rejects(call(release, "make_demo_checklist", { features: ["A"], gaps: ["B\nC"] }));
     });
+    await t.test("Verify repeated release citations against one file snapshot per request", async () => {
+      const file = path.join(root, "claims.md");
+      const first = { path: "claims.md", line: 1, quote: "Demo" };
+      const second = { ...first, line: 2, quote: "Count: 2" };
+      const args = { project: "Queue", verifiedFeatures: [first], measuredResults: [second] };
+      await writeFile(file, "Demo\nCount: 2");
+      assert.deepEqual((await call(release, "draft_linkedin_post", args)).sources, [first, second]);
+      await writeFile(file, "Demo\nCount: 3");
+      await assert.rejects(call(release, "draft_linkedin_post", args), /claims.md:2/);
+    });
     await t.test("release copy uses supplied commits and verified lines", async () => {
       const {commits} = await call(repo,"list_recent_commits",{limit:1});
       const notes = await call(release,"draft_release_notes",{project:"Campus Queue",version:"v1",date:"2025-01-01",commits:commits.map(c=>c.subject)});

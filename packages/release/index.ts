@@ -29,8 +29,10 @@ tool("draft_linkedin_post", "Quote verified feature and measurement lines from t
   project: phrase, verifiedFeatures: z.array(citation).min(1).max(5), measuredResults: z.array(citation).max(5)
 }, async ({ project, verifiedFeatures, measuredResults }) => {
   const sources = [...verifiedFeatures, ...measuredResults];
+  const snapshots = new Map<string, string[]>();
   for (const ref of sources) {
-    const line = (await readDoc(ref.path)).split(/\r?\n/)[ref.line - 1]?.trim();
+    if (!snapshots.has(ref.path)) snapshots.set(ref.path, (await readDoc(ref.path)).split(/\r?\n/));
+    const line = snapshots.get(ref.path)![ref.line - 1]?.trim();
     if (line !== ref.quote) throw Error("Citation mismatch at " + ref.path + ":" + ref.line);
   }
   const paragraphs = ["A look at " + project + ".", ...verifiedFeatures.map(r => r.quote)];
