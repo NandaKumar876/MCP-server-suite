@@ -98,6 +98,12 @@ test("discovery, source boundaries, release handoff and legacy behavior", async 
       assert.deepEqual(commits.map(c => c.subject), ["Define the canteen queue submission"]);
       await assert.rejects(call(repo, "list_recent_commits", { ref: "--help" }));
     });
+    await t.test("Summarize binary files and text churn across a comparison", async () => {
+      const diff = await call(repo, "summarize_changes", { from: "HEAD~1", to: "HEAD" });
+      assert.deepEqual(diff.totals, { added: diff.files.reduce((n, f) => n + f.added, 0), deleted: 0, binaryFiles: 0 });
+      const empty = await call(repo, "summarize_changes", { from: "HEAD", to: "HEAD" });
+      assert.deepEqual(empty.totals, { added: 0, deleted: 0, binaryFiles: 0 });
+    });
     await t.test("release copy uses supplied commits and verified lines", async () => {
       const {commits} = await call(repo,"list_recent_commits",{limit:1});
       const notes = await call(release,"draft_release_notes",{project:"Campus Queue",version:"v1",date:"2025-01-01",commits:commits.map(c=>c.subject)});

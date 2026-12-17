@@ -54,6 +54,14 @@ tool("summarize_changes", "Compare two local commit refs and report per-file add
     const [added, deleted, ...name] = row.split("\t");
     return { path: name.join("\t"), added: added === "-" ? null : Number(added), deleted: deleted === "-" ? null : Number(deleted) };
   });
-  return { base, head, files };
+  const totals = { added: 0, deleted: 0, binaryFiles: 0 };
+  for (const file of files) {
+    if (file.added === null || file.deleted === null) totals.binaryFiles++;
+    else {
+      totals.added += file.added;
+      totals.deleted += file.deleted;
+    }
+  }
+  return { base, head, files, totals };
 });
 await start();
