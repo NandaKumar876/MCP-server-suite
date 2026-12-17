@@ -132,6 +132,11 @@ test("discovery, source boundaries, release handoff and legacy behavior", async 
       assert.equal(plan.deferredMinutes, 55);
       assert.equal(plan.remaining, 2);
     });
+    await t.test("Return criterion counts and verified check totals with assessments", async () => {
+      const submissions = [{ id: "estimate", references: [{ path: "queue.mjs", line: 5 }] }];
+      const { summary } = await call(workbench, "assess_rubric_coverage", { submissions });
+      assert.deepEqual(summary, { covered: 0, partial: 1, missing: 2, verifiedChecks: 1, totalChecks: 5 });
+    });
     await t.test("release copy uses supplied commits and verified lines", async () => {
       const {commits} = await call(repo,"list_recent_commits",{limit:1});
       const notes = await call(release,"draft_release_notes",{project:"Campus Queue",version:"v1",date:"2025-01-01",commits:commits.map(c=>c.subject)});
