@@ -30,11 +30,11 @@ tool("search_project_docs", "Find literal case-insensitive matches with one-base
     for (const [index, line] of lines.entries()) {
       const column = (caseSensitive ? line : line.toLowerCase()).indexOf(needle);
       if (column < 0) continue;
+      if (matches.length === limit) return { matches, truncated: true };
       matches.push({ path, line: index + 1, excerpt: line.slice(Math.max(0, column - 60), column + query.length + 100) });
-      if (matches.length === limit) return { matches };
     }
   }
-  return { matches };
+  return { matches, truncated: false };
 });
 server.registerResource("project-brief", "devlaunch://project/brief", { mimeType: "text/markdown" },
   async uri => ({ contents: [{ uri: uri.href, text: await readDoc("brief.md") }] }));
