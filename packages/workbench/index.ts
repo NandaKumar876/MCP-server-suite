@@ -62,6 +62,8 @@ tool("plan_build_tasks", "Recheck evidence and schedule rubric gaps in rubric or
       previous = id;
     }
   }
-  return { tasks, remaining };
+  const scheduledMinutes = args.minutes - remaining;
+  const deferredMinutes = tasks.reduce((sum, t) => sum + (t.scheduled ? 0 : t.minutes), 0);
+  return { tasks, remaining, scheduledMinutes, deferredMinutes };
 });
 await start();
