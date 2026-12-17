@@ -71,6 +71,11 @@ test("discovery, source boundaries, release handoff and legacy behavior", async 
       assert.equal(result.text.trim(), "return { minutes: studentsAhead * 2 };");
       await assert.rejects(call(context, "read_project_doc", { ...args, endLine: 4 }));
     });
+    await t.test("Allow case-sensitive literal searches", async () => {
+      const query = "STUDENTVIEW";
+      assert.ok((await call(context, "search_project_docs", { query })).matches.length);
+      assert.deepEqual((await call(context, "search_project_docs", { query, caseSensitive: true })).matches, []);
+    });
     await t.test("release copy uses supplied commits and verified lines", async () => {
       const {commits} = await call(repo,"list_recent_commits",{limit:1});
       const notes = await call(release,"draft_release_notes",{project:"Campus Queue",version:"v1",date:"2025-01-01",commits:commits.map(c=>c.subject)});
