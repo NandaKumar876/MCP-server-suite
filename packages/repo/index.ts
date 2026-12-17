@@ -16,7 +16,8 @@ async function git(args: string[]) {
   try {
     const result = await execute("git", ["--no-optional-locks", "--no-pager", "--git-dir", gitDir, "--work-tree", root,
       "-c", "core.fsmonitor=false", ...args], {
-      cwd: root, env: { ...env, GIT_TERMINAL_PROMPT: "0", GIT_CONFIG_NOSYSTEM: "1" },
+      cwd: root, env: { ...env, GIT_TERMINAL_PROMPT: "0", GIT_CONFIG_NOSYSTEM: "1",
+        GIT_CONFIG_GLOBAL: process.platform === "win32" ? "NUL" : "/dev/null", LC_ALL: "C" },
       timeout: 5000, maxBuffer: 128 * 1024, windowsHide: true, encoding: "utf8"
     });
     return result.stdout;

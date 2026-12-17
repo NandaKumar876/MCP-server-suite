@@ -110,6 +110,11 @@ test("discovery, source boundaries, release handoff and legacy behavior", async 
       const all = await call(repo, "get_repo_status", { untracked: "all" });
       assert.ok(all.changed.some(file => file.path === "node_modules/data.md"));
     });
+    await t.test("Isolate Git inspection from global user preferences", async () => {
+      const status = await call(repo, "get_repo_status");
+      assert.equal(status.branch, "main");
+      assert.ok(status.changed.some(file => file.status === "??" && file.path === "big.txt"));
+    });
     await t.test("release copy uses supplied commits and verified lines", async () => {
       const {commits} = await call(repo,"list_recent_commits",{limit:1});
       const notes = await call(release,"draft_release_notes",{project:"Campus Queue",version:"v1",date:"2025-01-01",commits:commits.map(c=>c.subject)});
