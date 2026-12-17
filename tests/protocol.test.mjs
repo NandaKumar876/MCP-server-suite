@@ -142,6 +142,19 @@ test("discovery, source boundaries, release handoff and legacy behavior", async 
       const submissions = [{ id: "estimate", references: [ref] }];
       await assert.rejects(call(workbench, "assess_rubric_coverage", { submissions }));
     });
+    await t.test("Accept UTF-8 BOMs and identify malformed rubric JSON", async () => {
+      const { criteria } = await call(workbench, "get_judging_rubric");
+      const file = path.join(root, "rubric.json");
+      const original = (await call(context, "read_project_doc", { path: "rubric.json" })).text;
+      try {
+        await writeFile(file, "\uFEFF" + original);
+        assert.deepEqual((await call(workbench, "get_judging_rubric")).criteria, criteria);
+        await writeFile(file, "{");
+        await assert.rejects(call(workbench, "get_judging_rubric"), /Invalid JSON in rubric.json/);
+      } finally {
+        await writeFile(file, original);
+      }
+    });
     await t.test("release copy uses supplied commits and verified lines", async () => {
       const {commits} = await call(repo,"list_recent_commits",{limit:1});
       const notes = await call(release,"draft_release_notes",{project:"Campus Queue",version:"v1",date:"2025-01-01",commits:commits.map(c=>c.subject)});

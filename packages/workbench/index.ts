@@ -5,7 +5,11 @@ import { readDoc } from "../shared/workspace.js";
 const check = z.object({ label: phrase, path: phrase, quote: phrase, minutes: z.number().int().min(1).max(480) });
 const rubricSchema = z.array(z.object({ id: phrase, title: phrase, checks: z.array(check).min(1).max(12) })).min(1).max(30);
 async function rubric() {
-  const criteria = rubricSchema.parse(JSON.parse(await readDoc("rubric.json")));
+  const source = await readDoc("rubric.json");
+  let parsed: unknown;
+  try { parsed = JSON.parse(source.replace(/^\uFEFF/, "")); }
+  catch { throw Error("Invalid JSON in rubric.json. Check the file syntax."); }
+  const criteria = rubricSchema.parse(parsed);
   if (new Set(criteria.map(c => c.id)).size !== criteria.length) throw Error("Rubric criterion IDs must be unique.");
   return criteria;
 }
