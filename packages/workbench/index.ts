@@ -9,8 +9,8 @@ async function rubric() {
   if (new Set(criteria.map(c => c.id)).size !== criteria.length) throw Error("Rubric criterion IDs must be unique.");
   return criteria;
 }
-const reference = z.object({ path: phrase, line: z.number().int().positive() });
-const submissions = z.array(z.object({ id: phrase, references: z.array(reference).max(40) })).max(30);
+const reference = z.strictObject({ path: phrase, line: z.number().int().positive() });
+const submissions = z.array(z.strictObject({ id: phrase, references: z.array(reference).max(40) })).max(30);
 async function assess(input: z.infer<typeof submissions>) {
   const criteria = await rubric();
   if (input.some(row => !criteria.some(c => c.id === row.id))) throw Error("Unknown criterion ID. Read get_judging_rubric.");

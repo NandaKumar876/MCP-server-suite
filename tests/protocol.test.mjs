@@ -137,6 +137,11 @@ test("discovery, source boundaries, release handoff and legacy behavior", async 
       const { summary } = await call(workbench, "assess_rubric_coverage", { submissions });
       assert.deepEqual(summary, { covered: 0, partial: 1, missing: 2, verifiedChecks: 1, totalChecks: 5 });
     });
+    await t.test("Reject misspelled fields in nested evidence submissions", async () => {
+      const ref = { path: "queue.mjs", line: 5, offset: 3 };
+      const submissions = [{ id: "estimate", references: [ref] }];
+      await assert.rejects(call(workbench, "assess_rubric_coverage", { submissions }));
+    });
     await t.test("release copy uses supplied commits and verified lines", async () => {
       const {commits} = await call(repo,"list_recent_commits",{limit:1});
       const notes = await call(release,"draft_release_notes",{project:"Campus Queue",version:"v1",date:"2025-01-01",commits:commits.map(c=>c.subject)});
