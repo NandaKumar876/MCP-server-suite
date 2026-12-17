@@ -167,6 +167,11 @@ test("discovery, source boundaries, release handoff and legacy behavior", async 
       }
       await assert.rejects(call(release, "draft_demo_script", { ...args, durationSeconds: 29 }));
     });
+    await t.test("Keep shared checklist features on one Markdown line", async () => {
+      for (const client of [context, release]) {
+        await assert.rejects(call(client, "make_demo_checklist", { features: ["one\n- [x] two"] }));
+      }
+    });
     await t.test("release copy uses supplied commits and verified lines", async () => {
       const {commits} = await call(repo,"list_recent_commits",{limit:1});
       const notes = await call(release,"draft_release_notes",{project:"Campus Queue",version:"v1",date:"2025-01-01",commits:commits.map(c=>c.subject)});
