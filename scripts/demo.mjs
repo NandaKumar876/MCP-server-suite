@@ -17,6 +17,7 @@ export async function demo(root, print = console.log) {
     print("\n" + brief.path + "\n" + brief.text.trim());
     print("\n" + status.branch + " · " + status.changed.length + " changed paths");
     for (const commit of commits) print(commit.id.slice(0, 8) + " " + commit.subject);
+    print("Text changes: +" + diff.totals.added + " / -" + diff.totals.deleted + " (binary files: " + diff.totals.binaryFiles + ")");
     for (const file of diff.files) print(file.path + "  +" + file.added + " / -" + file.deleted);
     const submissions = [];
     for (const criterion of rubric.criteria) {
@@ -32,14 +33,16 @@ export async function demo(root, print = console.log) {
       }
       submissions.push({ id: criterion.id, references });
     }
-    const { criteria } = await call(workbench, "assess_rubric_coverage", { submissions });
+    const { criteria, summary } = await call(workbench, "assess_rubric_coverage", { submissions });
     print("\nJudging evidence · " + rubric.path);
+    print("Verified checks: " + summary.verifiedChecks + "/" + summary.totalChecks);
     for (const row of criteria) {
       print(row.status.toUpperCase() + "  " + row.title);
       for (const ref of row.evidence) print("  " + ref.path + ":" + ref.line + "  " + ref.excerpt);
       for (const gap of row.gaps) print("  Open: " + gap.task);
     }
-    const { tasks } = await call(workbench, "plan_build_tasks", { submissions, minutes: 20 });
+    const { tasks, scheduledMinutes, deferredMinutes } = await call(workbench, "plan_build_tasks", { submissions, minutes: 20 });
+    print("Scheduled: " + scheduledMinutes + " min. Deferred: " + deferredMinutes + " min.");
     const features = criteria.flatMap(c => c.evidence.map(e => e.path + ":" + e.line + " — " + e.check));
     const gaps = tasks.map(t => (t.scheduled ? "Next" : "Deferred") + " (" + t.minutes + " min) — " + t.task);
     const checklist = await call(release, "make_demo_checklist", { features, gaps });
