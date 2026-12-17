@@ -93,6 +93,11 @@ test("discovery, source boundaries, release handoff and legacy behavior", async 
       assert.equal(commits.length, 2);
       assert.ok(commits.every(c => Date.parse(c.committedAt) === Date.parse("2025-01-01T12:00:00Z")));
     });
+    await t.test("Allow browsing history from a validated local ref", async () => {
+      const { commits } = await call(repo, "list_recent_commits", { ref: "HEAD~1" });
+      assert.deepEqual(commits.map(c => c.subject), ["Define the canteen queue submission"]);
+      await assert.rejects(call(repo, "list_recent_commits", { ref: "--help" }));
+    });
     await t.test("release copy uses supplied commits and verified lines", async () => {
       const {commits} = await call(repo,"list_recent_commits",{limit:1});
       const notes = await call(release,"draft_release_notes",{project:"Campus Queue",version:"v1",date:"2025-01-01",commits:commits.map(c=>c.subject)});
