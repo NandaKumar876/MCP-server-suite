@@ -27,8 +27,10 @@ async function git(args: string[]) {
 }
 
 const { tool, start } = suite("repo-insights");
-tool("get_repo_status", "Read the current branch and porcelain status codes for changed paths.", {}, async () => {
-  const data = await git(["status", "--porcelain=v1", "-z", "--branch", "--no-renames", "--ignore-submodules=all"]);
+tool("get_repo_status", "Read the current branch and porcelain status codes for changed paths.", {
+  untracked: z.enum(["no", "normal", "all"]).default("normal")
+}, async ({ untracked }) => {
+  const data = await git(["status", "--untracked-files=" + untracked, "--porcelain=v1", "-z", "--branch", "--no-renames", "--ignore-submodules=all"]);
   const [header, ...records] = data.split("\0");
   return { branch: header.replace(/^## /, "").split("...")[0], changed: records.filter(Boolean).map(row => ({ status: row.slice(0, 2), path: row.slice(3) })) };
 });

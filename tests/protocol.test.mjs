@@ -104,6 +104,12 @@ test("discovery, source boundaries, release handoff and legacy behavior", async 
       const empty = await call(repo, "summarize_changes", { from: "HEAD", to: "HEAD" });
       assert.deepEqual(empty.totals, { added: 0, deleted: 0, binaryFiles: 0 });
     });
+    await t.test("Offer tracked-only status and expand untracked directories on request", async () => {
+      const tracked = await call(repo, "get_repo_status", { untracked: "no" });
+      assert.deepEqual(tracked.changed, []);
+      const all = await call(repo, "get_repo_status", { untracked: "all" });
+      assert.ok(all.changed.some(file => file.path === "node_modules/data.md"));
+    });
     await t.test("release copy uses supplied commits and verified lines", async () => {
       const {commits} = await call(repo,"list_recent_commits",{limit:1});
       const notes = await call(release,"draft_release_notes",{project:"Campus Queue",version:"v1",date:"2025-01-01",commits:commits.map(c=>c.subject)});
