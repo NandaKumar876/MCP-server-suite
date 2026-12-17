@@ -51,6 +51,21 @@ flowchart LR
 
 Project Context also supports the original starter tools. `get_project_brief` returns the bundled sample brief, and `make_demo_checklist` accepts a feature list and returns a Markdown checklist.
 
+## Review options
+
+All tools advertise the MCP read-only hint. Existing calls can omit the new options. Use single-line strings for checklist features, gaps, script facts and steps, release headings and commit subjects. Evidence submissions and references reject unknown fields.
+
+| Tool | Options and results |
+| --- | --- |
+| `read_project_doc` | Set either or both of `startLine` and `endLine` for an inclusive one-based range. The end is clamped to the file. Range results include the actual bounds and use LF separators. Omit both for the original text. |
+| `search_project_docs` | Set `path` to search one approved file and `caseSensitive` to match case. A missing target produces an error. The default search ignores case and returns up to 15 matching lines. `truncated` indicates additional matching lines. |
+| `get_repo_status` | Set `untracked` to `no`, `normal` (default), or `all` to hide, group, or expand untracked files. Git inspection ignores system and global Git config, including global ignore rules. |
+| `list_recent_commits` | Set `ref` to start history at a local revision such as `HEAD~1`. Each commit includes an ISO 8601 `committedAt` timestamp. |
+| `summarize_changes` | `totals` counts text lines added and deleted and reports `binaryFiles` separately. |
+| `assess_rubric_coverage` | `summary` counts covered, partial and missing criteria and reports `verifiedChecks` and `totalChecks`. |
+| `plan_build_tasks` | Task IDs now use the original one-based check number within the criterion. `deferredReason` is `budget`, `dependency` or null for scheduled tasks. The plan includes `scheduledMinutes`, `deferredMinutes` and `remaining`. |
+| `draft_demo_script` | Set `durationSeconds` from 30 to 600 (default 90). Opening and closing each take one sixth of the total rounded down. Steps divide the remaining seconds. |
+
 ## How the workbench evaluates evidence
 
 Each check in the rubric specifies a source path, expected text, task, and estimate. To assess the wait estimate, call `assess_rubric_coverage` with these references:
