@@ -43,7 +43,9 @@ test("discovery, source boundaries, release handoff and legacy behavior", async 
       assert.match((await release.getPrompt({name})).messages[0].content.text, /weakest criterion/);
     });
     await t.test("approved documents, bounded queries, traversal and linked directories", async () => {
-      assert.deepEqual((await call(context,"list_project_docs")).files, ["brief.md","implementation.md","queue.mjs","rubric.json"]);
+      const documents = await call(context,"list_project_docs");
+      assert.deepEqual(documents.files, ["brief.md","implementation.md","queue.mjs","rubric.json"]);
+      assert.equal(documents.count, documents.files.length);
       for (const file of ["../outside.md",path.join(outside,"outside.md"),"linked/outside.md",".env.md","secret.json","node_modules/data.md","big.txt","queue.mjs:stream"]) {
         await assert.rejects(call(context,"read_project_doc",{path:file}));
       }
@@ -69,6 +71,7 @@ test("discovery, source boundaries, release handoff and legacy behavior", async 
       const args = { path: "queue.mjs", startLine: 5, endLine: 5 };
       const result = await call(context, "read_project_doc", args);
       assert.equal(result.text.trim(), "return { minutes: studentsAhead * 2 };");
+      assert.equal(result.lineCount, 15);
       await assert.rejects(call(context, "read_project_doc", { ...args, endLine: 4 }));
     });
     await t.test("Allow case-sensitive literal searches", async () => {
@@ -135,7 +138,7 @@ test("discovery, source boundaries, release handoff and legacy behavior", async 
     await t.test("Return criterion counts and verified check totals with assessments", async () => {
       const submissions = [{ id: "estimate", references: [{ path: "queue.mjs", line: 5 }] }];
       const { summary } = await call(workbench, "assess_rubric_coverage", { submissions });
-      assert.deepEqual(summary, { covered: 0, partial: 1, missing: 2, verifiedChecks: 1, totalChecks: 5 });
+      assert.deepEqual(summary, { covered: 0, partial: 1, missing: 2, verifiedChecks: 1, totalChecks: 5, coveragePercent: 20 });
     });
     await t.test("Reject misspelled fields in nested evidence submissions", async () => {
       const ref = { path: "queue.mjs", line: 5, offset: 3 };
@@ -164,6 +167,7 @@ test("discovery, source boundaries, release handoff and legacy behavior", async 
           assert.equal(beat.start, beats[i - 1]?.end ?? 0);
           assert.ok(beat.end > beat.start);
         });
+      assert.equal((await call(release, "draft_demo_script", { ...args, durationSeconds: 30 })).durationSeconds, 30);
       }
       await assert.rejects(call(release, "draft_demo_script", { ...args, durationSeconds: 29 }));
     });
@@ -192,9 +196,12 @@ test("discovery, source boundaries, release handoff and legacy behavior", async 
       const {commits} = await call(repo,"list_recent_commits",{limit:1});
       const notes = await call(release,"draft_release_notes",{project:"Campus Queue",version:"v1",date:"2025-01-01",commits:commits.map(c=>c.subject)});
       assert.ok(notes.text.includes(commits[0].subject));
+      assert.equal(notes.commitCount, 1);
       const ref = {path:"implementation.md",line:4,quote:"The estimate uses two minutes per student. This is a demo assumption."};
       const args = {project:"Campus Queue",verifiedFeatures:[ref],measuredResults:[]};
-      assert.ok((await call(release,"draft_linkedin_post",args)).text.includes(ref.quote));
+      const post = await call(release,"draft_linkedin_post",args);
+      assert.ok(post.text.includes(ref.quote));
+      assert.equal(post.sourceCount, 1);
       await assert.rejects(call(release,"draft_linkedin_post",{...args,measuredResults:[{...ref,quote:"Saved 90 minutes"}]}));
     });
   });
