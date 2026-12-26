@@ -16,12 +16,12 @@ tool("read_project_doc", "Read an approved document. Use a path from list_projec
   path: phrase, startLine: z.number().int().positive().optional(), endLine: z.number().int().positive().optional()
 }, async ({ path, startLine, endLine }) => {
   const text = await readDoc(path);
-  if (startLine === undefined && endLine === undefined) return { path, text };
+  if (startLine === undefined && endLine === undefined) return { path, text, lineCount: text.split(/\r?\n/).length };
   const lines = text.split(/\r?\n/);
   const first = startLine ?? 1;
   const last = Math.min(endLine ?? lines.length, lines.length);
   if (first > last) throw Error("Choose a nonempty line range within the document.");
-  return { path, startLine: first, endLine: last, text: lines.slice(first - 1, last).join("\n") };
+  return { path, startLine: first, endLine: last, lineCount: lines.length, text: lines.slice(first - 1, last).join("\n") };
 });
 tool("search_project_docs", "Find literal case-insensitive matches with one-based lines and excerpts.", {
   query: phrase, path: phrase.optional(), caseSensitive: z.boolean().default(false), limit: z.number().int().min(1).max(40).default(15)
