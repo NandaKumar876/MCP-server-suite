@@ -37,7 +37,7 @@ tool("draft_linkedin_post", "Quote verified feature and measurement lines from t
   }
   const paragraphs = ["A look at " + project + ".", ...verifiedFeatures.map(r => r.quote)];
   if (measuredResults.length) paragraphs.push("Recorded results\n" + measuredResults.map(r => r.quote).join("\n"));
-  return { text: paragraphs.join("\n\n"), sources };
+  return { text: paragraphs.join("\n\n"), sources, sourceCount: sources.length };
 });
 server.registerPrompt("release_review", { description: "Guide a source-backed submission and release review." }, () => ({
   messages: [{ role: "user", content: { type: "text", text: "Read the brief and rubric. Inspect Git changes. Cite file paths and lines for each check, assess coverage, identify the weakest criterion, and timebox follow-ups. Draft a 90-second script and release notes for review." } }]
