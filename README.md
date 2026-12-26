@@ -58,13 +58,15 @@ All tools advertise the MCP read-only hint. Existing calls can omit the new opti
 | Tool | Options and results |
 | --- | --- |
 | `read_project_doc` | Set either or both of `startLine` and `endLine` for an inclusive one-based range. The end is clamped to the file. Range results include the actual bounds and use LF separators. Omit both for the original text. |
-| `search_project_docs` | Set `path` to search one approved file and `caseSensitive` to match case. A missing target produces an error. The default search ignores case and returns up to 15 matching lines. `truncated` indicates additional matching lines. |
-| `get_repo_status` | Set `untracked` to `no`, `normal` (default), or `all` to hide, group, or expand untracked files. Git inspection ignores system and global Git config, including global ignore rules. |
-| `list_recent_commits` | Set `ref` to start history at a local revision such as `HEAD~1`. Each commit includes an ISO 8601 `committedAt` timestamp. |
-| `summarize_changes` | `totals` counts text lines added and deleted and reports `binaryFiles` separately. |
-| `assess_rubric_coverage` | `summary` counts covered, partial and missing criteria and reports `verifiedChecks` and `totalChecks`. |
+| `read_project_doc` | Set either or both of `startLine` and `endLine` for an inclusive one-based range. The end is clamped to the file. Results include `lineCount`, actual bounds, and LF separators. Omit both for the original text. |
+| `search_project_docs` | Set `path` to search one approved file and `caseSensitive` to match case. A missing target produces an error. The default search ignores case and returns up to 15 matching lines. `total` and `truncated` describe the returned result set. |
+| `get_repo_status` | Set `untracked` to `no`, `normal` (default), or `all` to hide, group, or expand untracked files. The result includes `clean`. Git inspection ignores system and global Git config, including global ignore rules. |
+| `list_recent_commits` | Set `ref` to start history at a local revision such as `HEAD~1`. Each commit includes its author and an ISO 8601 `committedAt` timestamp. |
+| `summarize_changes` | `totals` counts text lines added and deleted and reports `binaryFiles` separately; `fileCount` reports changed paths. |
+| `assess_rubric_coverage` | `summary` counts covered, partial and missing criteria, reports `verifiedChecks` and `totalChecks`, and calculates `coveragePercent`. |
 | `plan_build_tasks` | Task IDs now use the original one-based check number within the criterion. `deferredReason` is `budget`, `dependency` or null for scheduled tasks. The plan includes `scheduledMinutes`, `deferredMinutes` and `remaining`. |
 | `draft_demo_script` | Set `durationSeconds` from 30 to 600 (default 90). Opening and closing each take one sixth of the total rounded down. Steps divide the remaining seconds. |
+| `draft_release_notes` | The result includes `commitCount` alongside the generated Markdown. `draft_linkedin_post` includes `sourceCount` for its verified citations. |
 
 ## How the workbench evaluates evidence
 
