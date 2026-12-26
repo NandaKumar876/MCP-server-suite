@@ -37,13 +37,13 @@ tool("get_repo_status", "Read the current branch and porcelain status codes for 
   return { branch: header.replace(/^## /, "").split("...")[0], clean: changed.length === 0, changed };
 });
 const ref = z.string().max(150).regex(/^[a-zA-Z0-9][a-zA-Z0-9_./-]*(?:[~^]\d*)?$/);
-tool("list_recent_commits", "Read up to 30 recent commit IDs and subjects.", {
+tool("list_recent_commits", "Read up to 30 recent commit IDs, authors and subjects.", {
   limit: z.number().int().min(1).max(30).default(5), ref: ref.optional()
 }, async ({ limit, ref }) => {
   const revision = ref ? await resolveRef(ref) : "HEAD";
-  const fields = (await git(["log", "-z", "--format=%H%x00%s%x00%cI", "-n", String(limit), revision, "--"])).split("\0");
+  const fields = (await git(["log", "-z", "--format=%H%x00%an%x00%s%x00%cI", "-n", String(limit), revision, "--"])).split("\0");
   const commits = [];
-  for (let i = 0; i + 2 < fields.length; i += 3) commits.push({ id: fields[i], subject: fields[i + 1], committedAt: fields[i + 2] });
+  for (let i = 0; i + 3 < fields.length; i += 4) commits.push({ id: fields[i], author: fields[i + 1], subject: fields[i + 2], committedAt: fields[i + 3] });
   return { commits };
 });
 async function resolveRef(input: string) {
