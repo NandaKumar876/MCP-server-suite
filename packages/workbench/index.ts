@@ -75,7 +75,7 @@ tool("plan_build_tasks", "Recheck evidence and schedule rubric gaps in rubric or
       const id = row.id + "-" + gap.checkNumber;
       const deferredReason = blocked ? "dependency" : gap.minutes > remaining ? "budget" : null;
       const fits = deferredReason === null;
-      tasks.push({ id, criterion: row.id, ...gap, dependsOn: previous ? [previous] : [], scheduled: fits, deferredReason });
+      tasks.push({ id, criterion: row.id, ...gap, priority: gap.minutes <= 15 ? "quick-win" : "deep-work", dependsOn: previous ? [previous] : [], scheduled: fits, deferredReason });
       if (fits) remaining -= gap.minutes;
       else blocked = true;
       previous = id;
