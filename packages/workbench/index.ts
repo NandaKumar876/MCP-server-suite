@@ -62,7 +62,7 @@ tool("assess_rubric_coverage", "Check submitted one-based lines against each cri
     summary.verifiedChecks += row.evidence.length;
     summary.totalChecks += row.evidence.length + row.gaps.length;
   }
-  return { criteria, summary };
+  return { criteria, summary: { ...summary, coveragePercent: summary.totalChecks ? Math.round(summary.verifiedChecks / summary.totalChecks * 100) : 0 } };
 });
 tool("plan_build_tasks", "Recheck evidence and schedule rubric gaps in rubric order within a minute budget. Checks within each criterion build on earlier checks.", {
   submissions, minutes: z.number().int().min(0).max(1440)
