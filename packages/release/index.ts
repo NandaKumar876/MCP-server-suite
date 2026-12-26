@@ -19,7 +19,7 @@ tool("draft_demo_script", "Timebox supplied facts and on-screen steps into a tim
   const beats = [{ start: 0, end: bookend, text: project + ". " + facts.join(" ") }];
   steps.forEach((text, i) => beats.push({ start: boundary(i), end: boundary(i + 1), text }));
   beats.push({ start: durationSeconds - bookend, end: durationSeconds, text: closing });
-  return { beats, text: beats.map(b => b.start + "–" + b.end + "s  " + b.text).join("\n") };
+  return { durationSeconds, beats, text: beats.map(b => b.start + "–" + b.end + "s  " + b.text).join("\n") };
 });
 tool("draft_release_notes", "Create Markdown from release metadata and supplied commit subjects.", {
   project: singleLine, version: singleLine, date: z.iso.date(), commits: lines.min(1)
