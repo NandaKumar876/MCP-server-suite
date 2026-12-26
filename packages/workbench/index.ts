@@ -11,6 +11,10 @@ async function rubric() {
   catch { throw Error("Invalid JSON in rubric.json. Check the file syntax."); }
   const criteria = rubricSchema.parse(parsed);
   if (new Set(criteria.map(c => c.id)).size !== criteria.length) throw Error("Rubric criterion IDs must be unique.");
+  for (const criterion of criteria) {
+    const labels = criterion.checks.map(check => check.label);
+    if (new Set(labels).size !== labels.length) throw Error("Rubric check labels must be unique within each criterion.");
+  }
   return criteria;
 }
 const reference = z.strictObject({ path: phrase, line: z.number().int().positive() });
