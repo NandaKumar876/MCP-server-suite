@@ -8,7 +8,10 @@ tool("get_project_brief", "Read the original bundled Campus Queue sample brief."
   text: await readFile(new URL("../../samples/campus-queue/brief.md", import.meta.url), "utf8")
 }));
 tool("make_demo_checklist", "Turn planned demo features into a Markdown checklist.", { features }, ({ features }) => ({ text: checklist(features) }));
-tool("list_project_docs", "List approved project documents relative to the configured root.", {}, async () => ({ files: await documents() }));
+tool("list_project_docs", "List approved project documents relative to the configured root.", {}, async () => {
+  const files = await documents();
+  return { files, count: files.length };
+});
 tool("read_project_doc", "Read an approved document. Use a path from list_project_docs.", {
   path: phrase, startLine: z.number().int().positive().optional(), endLine: z.number().int().positive().optional()
 }, async ({ path, startLine, endLine }) => {
