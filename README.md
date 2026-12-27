@@ -1,4 +1,4 @@
-## DevLaunch MCP
+# DevLaunch MCP
 
 DevLaunch MCP gives coding assistants four local [Model Context Protocol](https://modelcontextprotocol.io/) servers for project review. An assistant can read a brief, inspect Git history, check rubric criteria against specific source lines, and draft release notes from commit summaries.
 
