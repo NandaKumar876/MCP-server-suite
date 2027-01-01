@@ -32,7 +32,13 @@ tool("draft_demo_script", "Timebox supplied facts and on-screen steps into a tim
 });
 tool("draft_release_notes", "Create Markdown from release metadata and supplied commit subjects.", {
   project: singleLine, version: singleLine, date: z.iso.date(), commits: lines.min(1)
-}, ({ project, version, date, commits }) => ({ commitCount: commits.length, text: "# " + project + " " + version + "\n\n" + date + "\n\n" + commits.map(c => "- " + c).join("\n") }));
+}, ({ project, version, date, commits }) => ({
+  project,
+  version,
+  date,
+  commitCount: commits.length,
+  text: "# " + project + " " + version + "\n\n" + date + "\n\n" + commits.map(c => "- " + c).join("\n")
+}));
 const citation = z.object({ path: phrase, line: lineNumber, quote: phrase });
 tool("draft_linkedin_post", "Quote verified feature and measurement lines from the project for a draft caption. Supply exact text and one-based source lines.", {
   project: phrase, verifiedFeatures: z.array(citation).min(1).max(5), measuredResults: z.array(citation).max(5)
