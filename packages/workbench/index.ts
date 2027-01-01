@@ -66,14 +66,23 @@ tool("get_judging_rubric", "Read criteria, expected source lines and effort esti
 tool("assess_rubric_coverage", "Check submitted one-based lines against each criterion's required path and exact trimmed text.", { submissions }, async args => {
   const criteria = await assess(args.submissions);
   const summary = { covered: 0, partial: 0, missing: 0, verifiedChecks: 0, totalChecks: 0 };
+  let totalGapMinutes = 0;
   for (const row of criteria) {
     if (row.status === "covered") summary.covered++;
     else if (row.status === "partial") summary.partial++;
     else summary.missing++;
     summary.verifiedChecks += row.evidence.length;
     summary.totalChecks += row.evidence.length + row.gaps.length;
+    for (const gap of row.gaps) totalGapMinutes += gap.minutes;
   }
-  return { criteria, summary: { ...summary, coveragePercent: summary.totalChecks ? Math.round(summary.verifiedChecks / summary.totalChecks * 100) : 0 } };
+  const missingRow = criteria.find(row => row.status === "missing") ?? criteria.find(row => row.status === "partial");
+  const weakestCriterion = missingRow ? { id: missingRow.id, title: missingRow.title, status: missingRow.status } : null;
+  return {
+    criteria,
+    summary: { ...summary, coveragePercent: summary.totalChecks ? Math.round(summary.verifiedChecks / summary.totalChecks * 100) : 0 },
+    weakestCriterion,
+    totalGapMinutes
+  };
 });
 tool("plan_build_tasks", "Recheck evidence and schedule rubric gaps in rubric order within a minute budget. Checks within each criterion build on earlier checks.", {
   submissions, minutes: z.number().int().min(0).max(1440)
