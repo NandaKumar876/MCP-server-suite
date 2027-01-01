@@ -86,6 +86,6 @@ tool("summarize_changes", "Compare two local commit refs and report per-file add
       totals.deleted += file.deleted;
     }
   }
-  return { base, head, files, totals, fileCount: files.length };
+  return { base, head, files, totals, fileCount: files.length, netLines: totals.added - totals.deleted, isEmpty: files.length === 0 };
 });
 await start();
