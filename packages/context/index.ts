@@ -37,17 +37,21 @@ tool("search_project_docs", "Find literal case-insensitive matches with one-base
   query: phrase, path: phrase.optional(), caseSensitive: z.boolean().default(false), limit: z.number().int().min(1).max(40).default(15)
 }, async ({ query, path: target, limit, caseSensitive }) => {
   const needle = caseSensitive ? query : query.toLowerCase();
+  const targets = target ? [target] : await documents();
   const matches = [];
-  for (const path of target ? [target] : await documents()) {
+  let total = 0;
+  for (const path of targets) {
     const lines = splitLines(await readDoc(path));
     for (const [index, line] of lines.entries()) {
       const column = (caseSensitive ? line : line.toLowerCase()).indexOf(needle);
       if (column < 0) continue;
-      if (matches.length === limit) return { matches, total: matches.length + 1, truncated: true };
-      matches.push({ path, line: index + 1, excerpt: line.slice(Math.max(0, column - 60), column + query.length + 100) });
+      total++;
+      if (matches.length < limit) {
+        matches.push({ path, line: index + 1, column: column + 1, excerpt: line.slice(Math.max(0, column - 60), column + query.length + 100) });
+      }
     }
   }
-  return { matches, total: matches.length, truncated: false };
+  return { matches, total, truncated: total > matches.length, filesSearched: targets.length };
 });
 server.registerResource("project-brief", "devlaunch://project/brief", { mimeType: "text/markdown" },
   async uri => ({ contents: [{ uri: uri.href, text: await readDoc("brief.md") }] }));
