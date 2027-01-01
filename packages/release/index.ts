@@ -1,14 +1,21 @@
 import { z } from "zod";
-import { checklist, features, phrase, singleLine, suite } from "../shared/server.js";
+import { checklist, features, lineNumber, phrase, singleLine, splitLines, suite, uniqueItems } from "../shared/server.js";
 import { readDoc } from "../shared/workspace.js";
 
 const { server, tool, start } = suite("release-studio");
 const lines = z.array(singleLine).max(12);
 tool("make_demo_checklist", "Format demo features followed by ordered rubric follow-ups.", {
   features, gaps: lines.default([])
-}, ({ features, gaps }) => ({
-  text: [checklist(features), ...gaps.map(gap => "- [ ] Follow up: " + gap)].join("\n")
-}));
+}, ({ features, gaps }) => {
+  const featureCount = uniqueItems(features).length;
+  const gapCount = gaps.length;
+  return {
+    featureCount,
+    gapCount,
+    totalItems: featureCount + gapCount,
+    text: [checklist(features), ...gaps.map(gap => "- [ ] Follow up: " + gap)].join("\n")
+  };
+});
 tool("draft_demo_script", "Timebox supplied facts and on-screen steps into a timed outline (90 seconds by default).", {
   project: phrase, facts: lines.min(1).max(3), steps: lines.min(1).max(6), closing: phrase,
   durationSeconds: z.number().int().min(30).max(600).default(90)
@@ -24,14 +31,14 @@ tool("draft_demo_script", "Timebox supplied facts and on-screen steps into a tim
 tool("draft_release_notes", "Create Markdown from release metadata and supplied commit subjects.", {
   project: singleLine, version: singleLine, date: z.iso.date(), commits: lines.min(1)
 }, ({ project, version, date, commits }) => ({ commitCount: commits.length, text: "# " + project + " " + version + "\n\n" + date + "\n\n" + commits.map(c => "- " + c).join("\n") }));
-const citation = z.object({ path: phrase, line: z.number().int().positive(), quote: phrase });
+const citation = z.object({ path: phrase, line: lineNumber, quote: phrase });
 tool("draft_linkedin_post", "Quote verified feature and measurement lines from the project for a draft caption. Supply exact text and one-based source lines.", {
   project: phrase, verifiedFeatures: z.array(citation).min(1).max(5), measuredResults: z.array(citation).max(5)
 }, async ({ project, verifiedFeatures, measuredResults }) => {
   const sources = [...verifiedFeatures, ...measuredResults];
   const snapshots = new Map<string, string[]>();
   for (const ref of sources) {
-    if (!snapshots.has(ref.path)) snapshots.set(ref.path, (await readDoc(ref.path)).split(/\r?\n/));
+    if (!snapshots.has(ref.path)) snapshots.set(ref.path, splitLines(await readDoc(ref.path)));
     const line = snapshots.get(ref.path)![ref.line - 1]?.trim();
     if (line !== ref.quote) throw Error("Citation mismatch at " + ref.path + ":" + ref.line);
   }
