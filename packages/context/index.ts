@@ -1,23 +1,26 @@
 import { readFile } from "node:fs/promises";
 import { z } from "zod";
-import { checklist, features, phrase, suite } from "../shared/server.js";
+import { checklist, features, lineNumber, phrase, splitLines, suite, uniqueItems } from "../shared/server.js";
 import { documents, readDoc } from "../shared/workspace.js";
 
 const { server, tool, start } = suite("project-context");
 tool("get_project_brief", "Read the original bundled Campus Queue sample brief.", {}, async () => ({
   text: await readFile(new URL("../../samples/campus-queue/brief.md", import.meta.url), "utf8")
 }));
-tool("make_demo_checklist", "Turn planned demo features into a Markdown checklist.", { features }, ({ features }) => ({ text: checklist(features) }));
+tool("make_demo_checklist", "Turn planned demo features into a Markdown checklist.", { features }, ({ features }) => ({
+  text: checklist(features),
+  itemCount: uniqueItems(features).length
+}));
 tool("list_project_docs", "List approved project documents relative to the configured root.", {}, async () => {
   const files = await documents();
   return { files, count: files.length };
 });
 tool("read_project_doc", "Read an approved document. Use a path from list_project_docs.", {
-  path: phrase, startLine: z.number().int().positive().optional(), endLine: z.number().int().positive().optional()
+  path: phrase, startLine: lineNumber.optional(), endLine: lineNumber.optional()
 }, async ({ path, startLine, endLine }) => {
   const text = await readDoc(path);
-  if (startLine === undefined && endLine === undefined) return { path, text, lineCount: text.split(/\r?\n/).length };
-  const lines = text.split(/\r?\n/);
+  const lines = splitLines(text);
+  if (startLine === undefined && endLine === undefined) return { path, text, lineCount: lines.length };
   const first = startLine ?? 1;
   const last = Math.min(endLine ?? lines.length, lines.length);
   if (first > last) throw Error("Choose a nonempty line range within the document.");
@@ -29,7 +32,7 @@ tool("search_project_docs", "Find literal case-insensitive matches with one-base
   const needle = caseSensitive ? query : query.toLowerCase();
   const matches = [];
   for (const path of target ? [target] : await documents()) {
-    const lines = (await readDoc(path)).split(/\r?\n/);
+    const lines = splitLines(await readDoc(path));
     for (const [index, line] of lines.entries()) {
       const column = (caseSensitive ? line : line.toLowerCase()).indexOf(needle);
       if (column < 0) continue;
