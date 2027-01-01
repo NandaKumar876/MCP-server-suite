@@ -50,8 +50,19 @@ async function assess(input: z.infer<typeof submissions>) {
   return rows;
 }
 const { tool, start } = suite("hackathon-workbench");
-tool("get_hackathon_brief", "Read the workspace's saved brief.md.", {}, async () => ({ path: "brief.md", text: await readDoc("brief.md") }));
-tool("get_judging_rubric", "Read criteria, expected source lines and effort estimates.", {}, async () => ({ path: "rubric.json", criteria: await rubric() }));
+tool("get_hackathon_brief", "Read the workspace's saved brief.md.", {}, async () => {
+  const text = await readDoc("brief.md");
+  return { path: "brief.md", text, lineCount: splitLines(text).length };
+});
+tool("get_judging_rubric", "Read criteria, expected source lines and effort estimates.", {}, async () => {
+  const criteria = await rubric();
+  let totalChecks = 0, totalMinutes = 0;
+  for (const criterion of criteria) {
+    totalChecks += criterion.checks.length;
+    for (const item of criterion.checks) totalMinutes += item.minutes;
+  }
+  return { path: "rubric.json", criteria, criterionCount: criteria.length, totalChecks, totalMinutes };
+});
 tool("assess_rubric_coverage", "Check submitted one-based lines against each criterion's required path and exact trimmed text.", { submissions }, async args => {
   const criteria = await assess(args.submissions);
   const summary = { covered: 0, partial: 0, missing: 0, verifiedChecks: 0, totalChecks: 0 };
