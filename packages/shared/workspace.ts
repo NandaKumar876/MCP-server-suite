@@ -13,7 +13,8 @@ function approvedPart(name: string) {
     !blocked.test(name) && !/(credential|secret|password|token|private[-_ ]?key|^id_(rsa|ed25519)|^service[-_]?account|\.min\.|^package-lock\.|^con(?:\.|$)|^(?:nul|aux|prn|com\d|lpt\d)(?:\.|$))/i.test(name);
 }
 const allowedFile = (name: string) => /\.(md|txt|json|mjs)$/i.test(name);
-const maxBytes = 64 * 1024;
+export const WORKSPACE_LIMITS = { maxBytes: 64 * 1024, maxFiles: 256, maxScanned: 4096 } as const;
+const { maxBytes, maxFiles, maxScanned } = WORKSPACE_LIMITS;
 
 async function checked(relative: string) {
   const parts = relative.split("/");
@@ -55,13 +56,13 @@ export async function documents() {
     const parent = directories.shift()!;
     const dir = await opendir(parent ? await checked(parent) : root);
     for await (const entry of dir) {
-      if (++scanned > 4096) throw Error("Scan limit reached. Configure a smaller workspace.");
+      if (++scanned > maxScanned) throw Error("Scan limit reached. Configure a smaller workspace.");
       if (!approvedPart(entry.name) || entry.isSymbolicLink()) continue;
       const relative = parent ? parent + "/" + entry.name : entry.name;
       if (entry.isDirectory()) directories.push(relative);
       else if (entry.isFile() && allowedFile(relative) && (await lstat(await checked(relative))).size <= maxBytes) {
         files.push(relative);
-        if (files.length > 256) throw Error("Document limit reached. Configure a smaller workspace.");
+        if (files.length > maxFiles) throw Error("Document limit reached. Configure a smaller workspace.");
       }
     }
   }
