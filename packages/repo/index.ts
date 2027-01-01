@@ -43,8 +43,10 @@ tool("list_recent_commits", "Read up to 30 recent commit IDs, authors and subjec
   const revision = ref ? await resolveRef(ref) : "HEAD";
   const fields = (await git(["log", "-z", "--format=%H%x00%an%x00%s%x00%cI", "-n", String(limit), revision, "--"])).split("\0");
   const commits = [];
-  for (let i = 0; i + 3 < fields.length; i += 4) commits.push({ id: fields[i], author: fields[i + 1], subject: fields[i + 2], committedAt: fields[i + 3] });
-  return { commits };
+  for (let i = 0; i + 3 < fields.length; i += 4) {
+    commits.push({ id: fields[i], shortId: fields[i].slice(0, 8), author: fields[i + 1], subject: fields[i + 2], committedAt: fields[i + 3] });
+  }
+  return { ref: revision, count: commits.length, commits };
 });
 async function resolveRef(input: string) {
   return (await git(["rev-parse", "--verify", "--end-of-options", input + "^{commit}"])).trim();
