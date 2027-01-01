@@ -33,8 +33,26 @@ tool("get_repo_status", "Read the current branch and porcelain status codes for 
 }, async ({ untracked }) => {
   const data = await git(["status", "--untracked-files=" + untracked, "--porcelain=v1", "-z", "--branch", "--no-renames", "--ignore-submodules=all"]);
   const [header, ...records] = data.split("\0");
+  const branch = header.replace(/^## /, "").split("...")[0];
   const changed = records.filter(Boolean).map(row => ({ status: row.slice(0, 2), path: row.slice(3) }));
-  return { branch: header.replace(/^## /, "").split("...")[0], clean: changed.length === 0, changed };
+  let stagedCount = 0, unstagedCount = 0, untrackedCount = 0;
+  for (const entry of changed) {
+    if (entry.status === "??") untrackedCount++;
+    else {
+      if (entry.status[0] !== " ") stagedCount++;
+      if (entry.status[1] !== " ") unstagedCount++;
+    }
+  }
+  return {
+    branch,
+    detached: branch.startsWith("HEAD (no branch)"),
+    clean: changed.length === 0,
+    changedCount: changed.length,
+    stagedCount,
+    unstagedCount,
+    untrackedCount,
+    changed
+  };
 });
 const ref = z.string().max(150).regex(/^[a-zA-Z0-9][a-zA-Z0-9_./-]*(?:[~^]\d*)?$/);
 tool("list_recent_commits", "Read up to 30 recent commit IDs, authors and subjects.", {
