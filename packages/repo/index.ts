@@ -58,7 +58,7 @@ const ref = z.string().max(150).regex(/^[a-zA-Z0-9][a-zA-Z0-9_./-]*(?:[~^]\d*)?$
 tool("list_recent_commits", "Read up to 30 recent commit IDs, authors and subjects.", {
   limit: z.number().int().min(1).max(30).default(5), ref: ref.optional()
 }, async ({ limit, ref }) => {
-  const revision = ref ? await resolveRef(ref) : "HEAD";
+  const revision = await resolveRef(ref ?? "HEAD");
   const fields = (await git(["log", "-z", "--format=%H%x00%an%x00%s%x00%cI", "-n", String(limit), revision, "--"])).split("\0");
   const commits = [];
   for (let i = 0; i + 3 < fields.length; i += 4) {
