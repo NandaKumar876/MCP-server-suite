@@ -11,8 +11,12 @@ tool("make_demo_checklist", "Turn planned demo features into a Markdown checklis
   text: checklist(features),
   itemCount: uniqueItems(features).length
 }));
-tool("list_project_docs", "List approved project documents relative to the configured root.", {}, async () => {
-  const files = await documents();
+tool("list_project_docs", "List approved project documents relative to the configured root.", {
+  extension: z.enum(["md", "txt", "json", "mjs", ".md", ".txt", ".json", ".mjs"]).optional()
+}, async ({ extension }) => {
+  const suffix = extension ? (extension.startsWith(".") ? extension : "." + extension).toLowerCase() : undefined;
+  const all = await documents();
+  const files = suffix ? all.filter(file => file.toLowerCase().endsWith(suffix)) : all;
   return { files, count: files.length };
 });
 tool("read_project_doc", "Read an approved document. Use a path from list_project_docs.", {
