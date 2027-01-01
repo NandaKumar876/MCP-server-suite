@@ -24,7 +24,14 @@ tool("read_project_doc", "Read an approved document. Use a path from list_projec
   const first = startLine ?? 1;
   const last = Math.min(endLine ?? lines.length, lines.length);
   if (first > last) throw Error("Choose a nonempty line range within the document.");
-  return { path, startLine: first, endLine: last, lineCount: lines.length, text: lines.slice(first - 1, last).join("\n") };
+  return {
+    path,
+    startLine: first,
+    endLine: last,
+    lineCount: lines.length,
+    truncated: endLine !== undefined && endLine > lines.length,
+    text: lines.slice(first - 1, last).join("\n")
+  };
 });
 tool("search_project_docs", "Find literal case-insensitive matches with one-based lines and excerpts.", {
   query: phrase, path: phrase.optional(), caseSensitive: z.boolean().default(false), limit: z.number().int().min(1).max(40).default(15)
