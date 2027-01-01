@@ -212,8 +212,8 @@ test("discovery, source boundaries, release handoff and legacy behavior", async 
     });
     await t.test("Filter project docs by extension and return checklist itemCount", async () => {
       const mdDocs = await call(context, "list_project_docs", { extension: "md" });
-      assert.deepEqual(mdDocs.files, ["brief.md", "implementation.md"]);
-      assert.equal(mdDocs.count, 2);
+      assert.deepEqual(mdDocs.files, ["brief.md", "claims.md", "implementation.md"]);
+      assert.equal(mdDocs.count, 3);
       const jsonDocs = await call(context, "list_project_docs", { extension: ".json" });
       assert.deepEqual(jsonDocs.files, ["rubric.json"]);
       const checklist = await call(context, "make_demo_checklist", { features: ["alpha", "alpha", "beta"] });
@@ -231,7 +231,7 @@ test("discovery, source boundaries, release handoff and legacy behavior", async 
       assert.equal(limited.total, all.total);
       assert.equal(all.matches.length, all.total);
       assert.ok(all.matches.every(hit => Number.isInteger(hit.column) && hit.column >= 1));
-      assert.equal(all.filesSearched, 4);
+      assert.equal(all.filesSearched, 5);
     });
     await t.test("Expose repo status breakdown, commit shortId, and diff netLines", async () => {
       const status = await call(repo, "get_repo_status");
