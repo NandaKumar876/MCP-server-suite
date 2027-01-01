@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { phrase, suite } from "../shared/server.js";
+import { lineNumber, phrase, splitLines, suite } from "../shared/server.js";
 import { readDoc } from "../shared/workspace.js";
 
 const check = z.object({ label: phrase, path: phrase, quote: phrase, minutes: z.number().int().min(1).max(480) });
@@ -17,7 +17,7 @@ async function rubric() {
   }
   return criteria;
 }
-const reference = z.strictObject({ path: phrase, line: z.number().int().positive() });
+const reference = z.strictObject({ path: phrase, line: lineNumber });
 const submissions = z.array(z.strictObject({ id: phrase, references: z.array(reference).max(40) })).max(30);
 async function assess(input: z.infer<typeof submissions>) {
   const criteria = await rubric();
@@ -31,7 +31,7 @@ async function assess(input: z.infer<typeof submissions>) {
       let supported = false;
       for (const ref of references.filter(r => r.path === item.path)) {
         if (!cache.has(ref.path)) {
-          try { cache.set(ref.path, (await readDoc(ref.path)).split(/\r?\n/)); }
+          try { cache.set(ref.path, splitLines(await readDoc(ref.path))); }
           catch (error) {
             if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
             cache.set(ref.path, []);
