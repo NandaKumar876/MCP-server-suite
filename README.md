@@ -57,7 +57,6 @@ All tools advertise the MCP read-only hint. Existing calls can omit the new opti
 
 | Tool | Options and results |
 | --- | --- |
-| `read_project_doc` | Set either or both of `startLine` and `endLine` for an inclusive one-based range. The end is clamped to the file. Range results include the actual bounds and use LF separators. Omit both for the original text. |
 | `read_project_doc` | Set either or both of `startLine` and `endLine` for an inclusive one-based range. The end is clamped to the file. Results include `lineCount`, actual bounds, and LF separators. Omit both for the original text. |
 | `search_project_docs` | Set `path` to search one approved file and `caseSensitive` to match case. A missing target produces an error. The default search ignores case and returns up to 15 matching lines. `total` and `truncated` describe the returned result set. |
 | `get_repo_status` | Set `untracked` to `no`, `normal` (default), or `all` to hide, group, or expand untracked files. The result includes `clean`. Git inspection ignores system and global Git config, including global ignore rules. |
