@@ -57,15 +57,19 @@ All tools advertise the MCP read-only hint. Existing calls can omit the new opti
 
 | Tool | Options and results |
 | --- | --- |
-| `read_project_doc` | Set either or both of `startLine` and `endLine` for an inclusive one-based range. The end is clamped to the file. Results include `lineCount`, actual bounds, and LF separators. Omit both for the original text. |
-| `search_project_docs` | Set `path` to search one approved file and `caseSensitive` to match case. A missing target produces an error. The default search ignores case and returns up to 15 matching lines. `total` and `truncated` describe the returned result set. |
-| `get_repo_status` | Set `untracked` to `no`, `normal` (default), or `all` to hide, group, or expand untracked files. The result includes `clean`. Git inspection ignores system and global Git config, including global ignore rules. |
-| `list_recent_commits` | Set `ref` to start history at a local revision such as `HEAD~1`. Each commit includes its author and an ISO 8601 `committedAt` timestamp. |
-| `summarize_changes` | `totals` counts text lines added and deleted and reports `binaryFiles` separately; `fileCount` reports changed paths. |
-| `assess_rubric_coverage` | `summary` counts covered, partial and missing criteria, reports `verifiedChecks` and `totalChecks`, and calculates `coveragePercent`. |
-| `plan_build_tasks` | Task IDs now use the original one-based check number within the criterion. `deferredReason` is `budget`, `dependency` or null for scheduled tasks. The plan includes `scheduledMinutes`, `deferredMinutes` and `remaining`. |
-| `draft_demo_script` | Set `durationSeconds` from 30 to 600 (default 90). Opening and closing each take one sixth of the total rounded down. Steps divide the remaining seconds. |
-| `draft_release_notes` | The result includes `commitCount` alongside the generated Markdown. `draft_linkedin_post` includes `sourceCount` for its verified citations. |
+| `list_project_docs` | Optional `extension` filter (`md`, `txt`, `json`, `mjs`, with or without a leading dot). Returns `files` and `count`. |
+| `read_project_doc` | Set either or both of `startLine` and `endLine` for an inclusive one-based range. The end is clamped to the file. Results include `lineCount`, actual bounds, `truncated` when `endLine` exceeds the file, and LF separators. Omit both for the original text. |
+| `search_project_docs` | Set `path` to search one approved file and `caseSensitive` to match case. A missing target produces an error. The default search ignores case and returns up to 15 matching lines with one-based `column` offsets. `total` counts all matches, `truncated` flags capped results, and `filesSearched` counts scanned files. |
+| `get_repo_status` | Set `untracked` to `no`, `normal` (default), or `all` to hide, group, or expand untracked files. Results include `detached`, `clean`, `changedCount`, `stagedCount`, `unstagedCount`, and `untrackedCount`. Git inspection ignores system and global Git config, including global ignore rules. |
+| `list_recent_commits` | Set `ref` to start history at a local revision such as `HEAD~1`. Results include the resolved `ref`, `count`, and per-commit `shortId`, `author`, and ISO 8601 `committedAt` timestamp. |
+| `summarize_changes` | `totals` counts text lines added and deleted and reports `binaryFiles` separately; `fileCount`, `netLines`, and `isEmpty` summarize the diff. |
+| `get_hackathon_brief` | Returns `path`, `text`, and `lineCount`. |
+| `get_judging_rubric` | Returns `criteria`, `criterionCount`, `totalChecks`, and `totalMinutes`. |
+| `assess_rubric_coverage` | `summary` counts covered, partial and missing criteria, reports `verifiedChecks` and `totalChecks`, and calculates `coveragePercent`. Top-level `weakestCriterion` and `totalGapMinutes` highlight remaining work. |
+| `plan_build_tasks` | Task IDs use the original one-based check number within the criterion. `deferredReason` is `budget`, `dependency` or null for scheduled tasks. The plan includes `budgetMinutes`, `scheduledCount`, `deferredCount`, `scheduledMinutes`, `deferredMinutes`, `totalMinutes`, and `remaining`. |
+| `draft_demo_script` | Set `durationSeconds` from 30 to 600 (default 90). Opening and closing each take one sixth of the total rounded down. Steps divide the remaining seconds. Returns `beatCount` and `wordCount`. |
+| `draft_release_notes` | Returns `project`, `version`, `date`, and `commitCount` alongside the generated Markdown. |
+| `draft_linkedin_post` | Returns `characterCount`, `featureCount`, `resultCount`, and `sourceCount` for its verified citations. |
 
 ## How the workbench evaluates evidence
 
