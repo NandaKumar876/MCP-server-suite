@@ -5,8 +5,11 @@ import { z } from "zod";
 
 export const phrase = z.string().trim().min(1).max(300);
 export const singleLine = phrase.regex(/^[^\r\n\u2028\u2029]+$/, "Use a single line.");
+export const lineNumber = z.number().int().positive();
 export const features = z.array(singleLine.max(100)).min(1).max(10);
-export const checklist = (items: string[]) => [...new Set(items)].map(item => "- [ ] Show " + item).join("\n");
+export const splitLines = (text: string) => text.split(/\r?\n/);
+export const uniqueItems = (items: string[]) => [...new Set(items)];
+export const checklist = (items: string[]) => uniqueItems(items).map(item => "- [ ] Show " + item).join("\n");
 
 export function suite(name: string) {
   const server = new McpServer({ name, version: "1.0.0" }, { maxToolInputElements: 4096 });
